@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xccdf:Tailoring xmlns:xccdf="http://checklists.nist.gov/xccdf/1.2" id="xccdf_au.com.beyondessential_tailoring_cis_level1_server_bes">
+  <xccdf:benchmark href="ssg-ubuntu2404-ds.xml" />
+  <xccdf:version time="2026-12-10T00:00:00">2026-12-10</xccdf:version>
+  <xccdf:Profile id="xccdf_au.com.beyondessential_profile_cis_level1_server_bes" extends="xccdf_org.ssgproject.content_profile_cis_level1_server">
+    <xccdf:title>CIS Ubuntu Linux 24.04 LTS Benchmark for Level 1 - Server, tailored for BES Linux images</xccdf:title>
+    <xccdf:description>Generated from compliance/register.toml in github.com/beyondessential/linux-images. Leaves out the rules the register gives as alternative or deviation, with the reason as a remark.</xccdf:description>
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_ufw_removed" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_nftables_rules_permanent" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_service_nftables_enabled" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_set_nftables_base_chain" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_set_nftables_loopback_traffic" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_set_nftables_table" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_timesyncd_installed" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_service_chronyd_disabled" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_rsync_removed" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_maximum_age_login_defs" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_account_disable_post_pw_expiration" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_enable_warning_banner_net" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sudo_require_reauthentication" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_grub2_password" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_grub2_uefi_password" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_aide_installed" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_aide_build_database" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_all_rp_filter" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_default_rp_filter" selected="false" />
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_ufw_removed">
+      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_nftables_rules_permanent">
+      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_service_nftables_enabled">
+      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_set_nftables_base_chain">
+      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_set_nftables_loopback_traffic">
+      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_set_nftables_table">
+      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_timesyncd_installed">
+      <xccdf:remark>alternative: CIS asks for exactly one time synchronisation daemon and accepts chrony or systemd-timesyncd. The images use chrony, the Ubuntu default since 26.04, and mask systemd-timesyncd.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_service_chronyd_disabled">
+      <xccdf:remark>alternative: CIS asks for exactly one time synchronisation daemon and accepts chrony or systemd-timesyncd. The images use chrony, the Ubuntu default since 26.04, and mask systemd-timesyncd.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_rsync_removed">
+      <xccdf:remark>alternative: CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is kept off instead (see service_rsyncd_disabled).</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_maximum_age_login_defs">
+      <xccdf:remark>deviation: Passwords are not forced to expire. NIST SP 800-63B advises against periodic password changes, which lead people to weaker, predictable passwords. A password is changed when there is a reason to believe it is compromised.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_account_disable_post_pw_expiration">
+      <xccdf:remark>deviation: Passwords are not forced to expire. NIST SP 800-63B advises against periodic password changes, which lead people to weaker, predictable passwords. A password is changed when there is a reason to believe it is compromised.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sshd_enable_warning_banner_net">
+      <xccdf:remark>deviation: A pre-login warning banner is a legal notice, not a technical control, and does not deter an attacker who can already reach the SSH port.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sudo_require_reauthentication">
+      <xccdf:remark>deviation: The login user has passwordless sudo. Asking for the login password again protects nothing when that password is the secret an attacker has, and the intended access paths (SSH keys, Tailscale SSH) authenticate the person without a password.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_grub2_password">
+      <xccdf:remark>deviation: The images are public, so they cannot carry a boot loader password that is secret. The ISO installer will set a random one per install, and the image guide will give a step for setting one on images written directly to disk.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_grub2_uefi_password">
+      <xccdf:remark>deviation: The images are public, so they cannot carry a boot loader password that is secret. The ISO installer will set a random one per install, and the image guide will give a step for setting one on images written directly to disk.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_aide_installed">
+      <xccdf:remark>deviation: AIDE file integrity checking is left to the endpoint security agent that each deployment runs (Microsoft Defender for Endpoint, or the partner's own), which watches file changes continuously rather than on a schedule.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_aide_build_database">
+      <xccdf:remark>deviation: AIDE file integrity checking is left to the endpoint security agent that each deployment runs (Microsoft Defender for Endpoint, or the partner's own), which watches file changes continuously rather than on a schedule.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_all_rp_filter">
+      <xccdf:remark>deviation: Reverse path filtering is loose (2) rather than strict (1): strict filtering drops the asymmetric traffic of Tailscale, the remote access path.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_default_rp_filter">
+      <xccdf:remark>deviation: Reverse path filtering is loose (2) rather than strict (1): strict filtering drops the asymmetric traffic of Tailscale, the remote access path.</xccdf:remark>
+    </xccdf:refine-rule>
+  </xccdf:Profile>
+</xccdf:Tailoring>

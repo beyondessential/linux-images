@@ -24,8 +24,9 @@ changed or the pin was moved on purpose.
 r[compliance.register]
 The repository must carry a register of the baseline's rules that the images
 do not simply pass, as a TOML file at `compliance/register.toml`. Each entry
-names one rule of the baseline by its ComplianceAsCode rule identifier and
-gives it one of the statuses below, with the reason for that status.
+names one or more rules of the baseline by their ComplianceAsCode rule
+identifiers and gives them one of the statuses below, with the reason for
+that status. A rule must appear in at most one entry.
 
 r[compliance.register.status]
 A register entry's status must be one of:
