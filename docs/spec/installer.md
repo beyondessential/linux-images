@@ -700,8 +700,8 @@ installs.
 r[installer.tui.recovery-check]
 After an encrypted install finishes in the TUI, and before the completion
 screen, the TUI must require the user to type the recovery passphrase back.
-The screen must not display the passphrase while the user types, and must
-mask the typed characters. It must state that BES keeps no copy of the
+The screen must not display the passphrase until an entry fails to match,
+and must show the typed characters as they are entered. It must state that BES keeps no copy of the
 passphrase and that the data on the disk cannot be recovered without it if
 the primary unlock mechanism fails. When the user presses Enter and the
 typed text equals the passphrase exactly, the TUI advances to the completion

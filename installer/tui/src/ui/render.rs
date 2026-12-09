@@ -1621,7 +1621,7 @@ fn render_recovery_check(frame: &mut Frame, area: Rect, state: &AppState) {
         lines.push(Line::from(""));
         lines.push(Line::from(format!(
             "  Recovery passphrase: {}",
-            "*".repeat(state.recovery_check_input.chars().count())
+            state.recovery_check_input
         )));
     }
 
@@ -2035,16 +2035,16 @@ mod tests {
     // r[verify installer.tui.recovery-check]
     // r[verify installer.tui.ascii-rendering]
     #[test]
-    fn recovery_check_masks_input_and_hides_passphrase() {
+    fn recovery_check_shows_input_but_not_passphrase() {
         let mut state = make_test_state();
         state.screen = Screen::RecoveryCheck;
         state.recovery_passphrase = Some("alpha-bravo-charlie".into());
-        state.recovery_check_input = "alpha".into();
+        state.recovery_check_input = "alpha-br".into();
         let terminal = render_screen(&state);
         assert_buffer_ascii(&terminal, "RecoveryCheck");
         let text = buffer_text(&terminal);
-        assert!(!text.contains("alpha"));
-        assert!(text.contains("*****"));
+        assert!(text.contains("Recovery passphrase: alpha-br"));
+        assert!(!text.contains("alpha-bravo-charlie"));
         assert!(text.contains("BES keeps no copy"));
     }
 

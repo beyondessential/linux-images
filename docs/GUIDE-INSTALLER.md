@@ -396,7 +396,6 @@ At the end, a few additional steps are performed:
 Finally, the install will be done.
 
 If you have encryption enabled, you then have to type the recovery passphrase back, from wherever you saved it.
-What you type is hidden.
 If it doesn't match, or you press Enter without typing anything, the installer shows the passphrase again so you can save it, then asks again.
 You can't reboot until you get it right.
 
