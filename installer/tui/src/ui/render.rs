@@ -41,6 +41,7 @@ pub fn render(frame: &mut Frame, state: &AppState) {
         Screen::Timezone => render_timezone(frame, chunks[1], state),
         Screen::Confirmation => render_confirmation(frame, chunks[1], state),
         Screen::Installing => render_installing(frame, chunks[1], state),
+        Screen::RecoveryCheck => render_recovery_check(frame, chunks[1], state),
         Screen::Done => render_done(frame, chunks[1], state),
         Screen::Error(msg) => render_error(frame, chunks[1], msg),
     }
@@ -65,6 +66,7 @@ fn render_header(frame: &mut Frame, area: Rect, state: &AppState) {
         Screen::NetworkResults => "Network Results",
         Screen::Confirmation => "Confirm",
         Screen::Installing => "Installing",
+        Screen::RecoveryCheck => "Recovery Passphrase Check",
         Screen::Done => "Complete",
         Screen::Error(_) => "Error",
     };
@@ -675,6 +677,13 @@ fn render_footer(frame: &mut Frame, area: Rect, state: &AppState) {
         }
         Screen::Confirmation => "Type 'yes' to confirm | Esc: back | q: reboot".into(),
         Screen::Installing => "Please wait...".into(),
+        Screen::RecoveryCheck => {
+            if state.recovery_check_revealed {
+                "Enter: I have saved it, ask me again".into()
+            } else {
+                "Type the recovery passphrase | Enter: check".into()
+            }
+        }
         Screen::Done => "Press Enter to reboot".into(),
         Screen::Error(_) => "Press any key to reboot".into(),
     };
@@ -1477,7 +1486,13 @@ fn render_confirmation(frame: &mut Frame, area: Rect, state: &AppState) {
             "  Write this down and store it in a safe place BEFORE proceeding.",
         ));
         lines.push(Line::from(
-            "  You will need it if the primary unlock mechanism fails.",
+            "  You will need it if the primary unlock mechanism fails. BES keeps no",
+        ));
+        lines.push(Line::from(
+            "  copy: without it, the data on this disk cannot be recovered.",
+        ));
+        lines.push(Line::from(
+            "  You will have to type it back once the installation finishes.",
         ));
     }
 
@@ -1553,6 +1568,72 @@ fn render_installing(frame: &mut Frame, area: Rect, state: &AppState) {
     }
 }
 
+// r[impl installer.tui.recovery-check]
+fn render_recovery_check(frame: &mut Frame, area: Rect, state: &AppState) {
+    let mut lines = vec![
+        Line::from(""),
+        Line::from(Span::styled(
+            "  Installation complete. One last step.",
+            Style::default()
+                .fg(Color::Green)
+                .add_modifier(Modifier::BOLD),
+        )),
+        Line::from(""),
+        Line::from("  This disk is encrypted. If its normal unlock ever fails (moved to new"),
+        Line::from("  hardware, motherboard or TPM replaced, keyfile lost), the recovery"),
+        Line::from("  passphrase is the ONLY way to get at the data. BES keeps no copy and"),
+        Line::from("  cannot recover this disk for you."),
+        Line::from(""),
+    ];
+
+    if state.recovery_check_revealed {
+        lines.push(Line::from(Span::styled(
+            "  That did not match. Here is the recovery passphrase again:",
+            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+        )));
+        lines.push(Line::from(""));
+        if let Some(ref passphrase) = state.recovery_passphrase {
+            lines.push(Line::from(Span::styled(
+                format!("    {passphrase}"),
+                Style::default()
+                    .fg(Color::Green)
+                    .add_modifier(Modifier::BOLD),
+            )));
+        }
+        lines.push(Line::from(""));
+        lines.push(Line::from(
+            "  Save it now, somewhere other than this machine: a password manager,",
+        ));
+        lines.push(Line::from(
+            "  or on paper kept with the site's records. Then press Enter and type",
+        ));
+        lines.push(Line::from("  it back from what you saved."));
+    } else {
+        lines.push(Line::from(
+            "  To show you have saved it, type the recovery passphrase that was shown",
+        ));
+        lines.push(Line::from(
+            "  on the confirmation screen, exactly, then press Enter. If you did not",
+        ));
+        lines.push(Line::from(
+            "  save it, press Enter and it will be shown again.",
+        ));
+        lines.push(Line::from(""));
+        lines.push(Line::from(format!(
+            "  Recovery passphrase: {}",
+            "*".repeat(state.recovery_check_input.chars().count())
+        )));
+    }
+
+    let block = Block::default()
+        .title(" Recovery Passphrase Check ")
+        .borders(Borders::ALL);
+    let paragraph = Paragraph::new(lines)
+        .block(block)
+        .wrap(Wrap { trim: false });
+    frame.render_widget(paragraph, area);
+}
+
 // r[impl installer.tui.progress+5]
 fn render_done(frame: &mut Frame, area: Rect, state: &AppState) {
     let mut lines = vec![
@@ -1566,28 +1647,12 @@ fn render_done(frame: &mut Frame, area: Rect, state: &AppState) {
         Line::from(""),
     ];
 
-    // r[impl installer.encryption.recovery-passphrase+4]
-    if let Some(ref passphrase) = state.recovery_passphrase {
-        lines.push(Line::from(Span::styled(
-            "  Recovery Passphrase",
-            Style::default()
-                .fg(Color::Yellow)
-                .add_modifier(Modifier::BOLD),
-        )));
-        lines.push(Line::from(""));
+    // r[impl installer.tui.recovery-check]
+    if state.recovery_passphrase.is_some() {
         lines.push(Line::from(
-            "  Write down this recovery passphrase and store it in a safe place.",
+            "  Keep the recovery passphrase you recorded somewhere safe, away from",
         ));
-        lines.push(Line::from(
-            "  You will need it if the primary unlock mechanism fails.",
-        ));
-        lines.push(Line::from(""));
-        lines.push(Line::from(Span::styled(
-            format!("    {passphrase}"),
-            Style::default()
-                .fg(Color::Green)
-                .add_modifier(Modifier::BOLD),
-        )));
+        lines.push(Line::from("  this machine. BES keeps no copy of it."));
         lines.push(Line::from(""));
     }
 
@@ -1955,5 +2020,54 @@ mod tests {
         state.offline_target_warning = true;
         let terminal = render_screen(&state);
         assert_buffer_ascii(&terminal, "NetworkConfig(offline warning)");
+    }
+
+    fn buffer_text(terminal: &Terminal<TestBackend>) -> String {
+        terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|c| c.symbol())
+            .collect()
+    }
+
+    // r[verify installer.tui.recovery-check]
+    // r[verify installer.tui.ascii-rendering]
+    #[test]
+    fn recovery_check_masks_input_and_hides_passphrase() {
+        let mut state = make_test_state();
+        state.screen = Screen::RecoveryCheck;
+        state.recovery_passphrase = Some("alpha-bravo-charlie".into());
+        state.recovery_check_input = "alpha".into();
+        let terminal = render_screen(&state);
+        assert_buffer_ascii(&terminal, "RecoveryCheck");
+        let text = buffer_text(&terminal);
+        assert!(!text.contains("alpha"));
+        assert!(text.contains("*****"));
+        assert!(text.contains("BES keeps no copy"));
+    }
+
+    // r[verify installer.tui.recovery-check]
+    // r[verify installer.tui.ascii-rendering]
+    #[test]
+    fn recovery_check_reveals_passphrase_after_mismatch() {
+        let mut state = make_test_state();
+        state.screen = Screen::RecoveryCheck;
+        state.recovery_passphrase = Some("alpha-bravo-charlie".into());
+        state.recovery_check_revealed = true;
+        let terminal = render_screen(&state);
+        assert_buffer_ascii(&terminal, "RecoveryCheck(revealed)");
+        assert!(buffer_text(&terminal).contains("alpha-bravo-charlie"));
+    }
+
+    // r[verify installer.tui.recovery-check]
+    #[test]
+    fn done_screen_does_not_show_passphrase() {
+        let mut state = make_test_state();
+        state.screen = Screen::Done;
+        state.recovery_passphrase = Some("alpha-bravo-charlie".into());
+        let terminal = render_screen(&state);
+        assert!(!buffer_text(&terminal).contains("alpha-bravo-charlie"));
     }
 }
