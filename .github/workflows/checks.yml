@@ -157,10 +157,27 @@ jobs:
       - name: Check generated files are up to date
         run: scripts/gen-manual-testing.sh --check
 
+  # r[verify compliance.derived-current]
+  # r[verify compliance.register.valid]
+  compliance-docs:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake python3-jinja2 python3-yaml xsltproc libxml2-utils
+      - name: Check the register and its generated files
+        run: just compliance-docs-check
+
   all-green:
     name: All checks green
     if: always()
-    needs: [rust-test, rust-lint, tracey, manual-docs]
+    needs: [rust-test, rust-lint, tracey, manual-docs, compliance-docs]
     runs-on: ubuntu-26.04
     steps:
       - name: Check job results
