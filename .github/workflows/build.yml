@@ -364,8 +364,6 @@ jobs:
   # gated on, and the job is not yet in all-green: the guest installs the
   # scanner from the Ubuntu archive, and that path wants a track record
   # before it can block a merge.
-  # r[verify compliance.scan]
-  # r[verify compliance.scan.report]
   compliance-scan:
     needs: [prep, images-cloud, images-metal]
     env:
@@ -400,7 +398,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             qemu-utils genisoimage zstd qemu-system-x86 ovmf mtools dosfstools \
-            cmake python3-jinja2 python3-yaml xsltproc libxml2-utils
+            cmake python3-jinja2 python3-yaml xsltproc libxml2-utils \
+            openscap-scanner openscap-utils
 
       # Same as boot-test: fail loudly rather than fall back to TCG.
       - name: Enable KVM access

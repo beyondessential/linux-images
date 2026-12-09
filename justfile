@@ -879,6 +879,10 @@ compliance-docs: compliance-content
 compliance-docs-check: compliance-content
     python3 scripts/compliance.py generate --ds working/scap/ssg-ubuntu2404-ds.xml --check
 
+# Test the compliance register tooling against the built content
+test-compliance-tooling: compliance-content
+    tests/test-compliance-tooling.sh working/scap/ssg-ubuntu2404-ds.xml
+
 # Results land in working/<arch>/compliance-<variant>/.
 # Boot the image in QEMU and scan it against CIS Level 1 - Server as tailored by the register
 test-compliance: _ensure-raw _prepare-firmware compliance-content

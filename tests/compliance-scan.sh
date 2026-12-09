@@ -9,6 +9,8 @@
 #
 # r[impl compliance.scan]
 # r[impl compliance.scan.footprint]
+# r[verify compliance.scan]
+# r[verify compliance.scan.footprint]
 
 RESULTS_DEV=/dev/virtio-ports/bes.test-results
 for _ in $(seq 1 20); do

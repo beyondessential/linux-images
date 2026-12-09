@@ -84,8 +84,8 @@ def text(value):
 # r[impl compliance.register.status]
 # r[impl compliance.register.values]
 # r[impl compliance.register.valid]
-def load_register(content):
-    with open(REGISTER, "rb") as f:
+def load_register(content, path=REGISTER):
+    with open(path, "rb") as f:
         register = tomllib.load(f)
     errors = []
     seen = {}
@@ -116,9 +116,9 @@ def load_register(content):
         if value.get("id") not in content.values:
             errors.append(f"value {value.get('id')} does not exist in content {content.version}")
     if errors:
-        sys.exit("compliance/register.toml is invalid:\n  " + "\n  ".join(errors))
+        sys.exit(f"{path} is invalid:\n  " + "\n  ".join(errors))
     if not isinstance(register.get("revised"), datetime.date):
-        sys.exit("compliance/register.toml is invalid: 'revised' must be a date (YYYY-MM-DD)")
+        sys.exit(f"{path} is invalid: 'revised' must be a date (YYYY-MM-DD)")
     return register
 
 
@@ -232,10 +232,11 @@ def render_hardening(content, register):
 # r[impl compliance.derived-current]
 def cmd_generate(args):
     content = Content(args.ds)
-    register = load_register(content)
+    register = load_register(content, args.register)
+    out = Path(args.out_dir) if args.out_dir else None
     outputs = {
-        TAILORING: render_tailoring(content, register),
-        HARDENING: render_hardening(content, register),
+        (out / TAILORING.name if out else TAILORING): render_tailoring(content, register),
+        (out / HARDENING.name if out else HARDENING): render_hardening(content, register),
     }
     stale = []
     for path, body in outputs.items():
@@ -243,10 +244,10 @@ def cmd_generate(args):
         if current == body:
             continue
         if args.check:
-            stale.append(path.relative_to(ROOT))
+            stale.append(path)
         else:
             path.write_text(body)
-            print(f"wrote {path.relative_to(ROOT)}")
+            print(f"wrote {path}")
     if stale:
         sys.exit(f"out of date: {', '.join(map(str, stale))}\nRun: just compliance-docs")
     if args.check:
@@ -262,7 +263,7 @@ def pct(n, d):
 # r[impl compliance.scan.register-drift]
 def cmd_summary(args):
     content = Content(args.ds)
-    entries = load_register(content).get("entry", [])
+    entries = load_register(content, args.register).get("entry", [])
     status_of = {r: e["status"] for e in entries for r in e["rules"]}
     results = ET.parse(args.results)
     test = results.find(".//x:TestResult", NS)
@@ -324,11 +325,14 @@ def main():
     gen = sub.add_parser("generate")
     gen.add_argument("--ds", required=True)
     gen.add_argument("--check", action="store_true")
+    gen.add_argument("--register", default=REGISTER, help=argparse.SUPPRESS)
+    gen.add_argument("--out-dir", help=argparse.SUPPRESS)
     gen.set_defaults(func=cmd_generate)
     summ = sub.add_parser("summary")
     summ.add_argument("--ds", required=True)
     summ.add_argument("--results", required=True)
     summ.add_argument("--name")
+    summ.add_argument("--register", default=REGISTER, help=argparse.SUPPRESS)
     summ.set_defaults(func=cmd_summary)
     args = parser.parse_args()
     args.func(args)

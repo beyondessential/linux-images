@@ -157,8 +157,6 @@ jobs:
       - name: Check generated files are up to date
         run: scripts/gen-manual-testing.sh --check
 
-  # r[verify compliance.derived-current]
-  # r[verify compliance.register.valid]
   compliance-docs:
     runs-on: ubuntu-26.04
     steps:
@@ -170,9 +168,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake python3-jinja2 python3-yaml xsltproc libxml2-utils
+            cmake python3-jinja2 python3-yaml xsltproc libxml2-utils \
+            openscap-scanner openscap-utils
       - name: Check the register and its generated files
         run: just compliance-docs-check
+      - name: Test the register tooling
+        run: just test-compliance-tooling
 
   all-green:
     name: All checks green
