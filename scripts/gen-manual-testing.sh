@@ -188,7 +188,7 @@ step4
 # r[verify iso.live-boot]
 # r[verify iso.offline]
 # r[verify installer.tui.welcome+8]
-# r[verify installer.tui.confirmation+8]
+# r[verify installer.tui.confirmation+9]
 # r[verify installer.tui.ascii-rendering]
 # r[verify installer.tui.error-reboot]
 # r[verify installer.write.expand-root]

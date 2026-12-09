@@ -637,7 +637,7 @@ highlighted timezone and advances to the next screen. The field defaults to
 `--fake-timezones <path>` flag is given, the installer reads timezone names
 (one per line) from that file instead of the system tzdata.
 
-> r[installer.tui.confirmation+8]
+> r[installer.tui.confirmation+9]
 > After the timezone screen, and after the pre-summary network results screen,
 > the TUI must show a summary screen listing: target disk (path, model, size),
 > chosen disk encryption mode, target network configuration, and any
@@ -652,9 +652,10 @@ highlighted timezone and advances to the next screen. The field defaults to
 > screen must also generate and display the recovery passphrase. This gives
 > the user an opportunity to write it down before the destructive write
 > begins. The same passphrase is later enrolled into the LUKS volume during
-> encryption setup. The completion screen displays the recovery passphrase
-> again as a final reminder; the user must press Enter to acknowledge before
-> the system reboots.
+> encryption setup. The screen must state that BES keeps no copy of the
+> passphrase, that the data on the disk cannot be recovered without it if
+> the primary unlock mechanism fails, and that the user will have to type it
+> back after the install (see `r[installer.tui.recovery-check]`).
 
 r[installer.tui.ascii-rendering]
 All text rendered by the TUI must use only printable ASCII characters. In
@@ -683,7 +684,7 @@ rather than exiting (which would leave the machine on a dead TTY).
 This prevents the appearance of the installer being stuck between the
 keypress and the screen blanking.
 
-r[installer.tui.progress+4]
+r[installer.tui.progress+5]
 The TUI must display a single progress bar that covers the entire
 installation. The progress bar is shown on the `Installing` screen from
 the moment the user confirms until all steps complete. The Installing
@@ -692,8 +693,24 @@ occupying approximately 90% of the bar. Each post-write step (filesystem
 expansion, UUID randomization, boot config rebuild, partition verification,
 install-time configuration, and encryption setup) occupies a small fixed
 slice of the remaining 10%, advancing the bar when the step completes. After
-all steps finish, the TUI transitions to a completion screen. For encrypted
-installs, the completion screen also displays the recovery passphrase.
+all steps finish, the TUI transitions to the completion screen, by way of the
+recovery passphrase check of `r[installer.tui.recovery-check]` for encrypted
+installs.
+
+r[installer.tui.recovery-check]
+After an encrypted install finishes in the TUI, and before the completion
+screen, the TUI must require the user to type the recovery passphrase back.
+The screen must not display the passphrase while the user types, and must
+mask the typed characters. It must state that BES keeps no copy of the
+passphrase and that the data on the disk cannot be recovered without it if
+the primary unlock mechanism fails. When the user presses Enter and the
+typed text equals the passphrase exactly, the TUI advances to the completion
+screen. Any other entry, an empty one included, must make the TUI display
+the passphrase with an instruction to record it somewhere other than the
+installed machine; pressing Enter then clears the entry and asks again,
+masked. The check must repeat until an entry matches. The screen must offer
+no way to skip the check or to reboot. The completion screen must not
+display the passphrase.
 
 r[installer.tui.debug-shell+3]
 Pressing `Ctrl+Alt+d` at any point in the TUI must drop the user into an
@@ -911,16 +928,15 @@ non-fatal.
 > `systemd-cryptsetup` must fall back to prompting for the recovery
 > passphrase.
 
-> r[installer.encryption.recovery-passphrase+3]
+> r[installer.encryption.recovery-passphrase+4]
 > The installer must generate a human-readable recovery passphrase before the
 > write phase begins. This passphrase is used as the initial LUKS key when
 > formatting the root partition (see `r[installer.write.luks-before-write+2]`),
 > so it is already enrolled as a LUKS password slot — no separate
 > `luksAddKey` step is required. In interactive mode, the passphrase must be
 > generated at confirmation time and displayed on the confirmation screen so
-> the user can record it. A post-write "Recovery Passphrase" screen is shown
-> as a reminder before the "Done" screen; the user must press Enter to
-> acknowledge. In automatic mode, the passphrase is generated before the
+> the user can record it. After the write, the user must show that they
+> recorded it, as `r[installer.tui.recovery-check]` requires. In automatic mode, the passphrase is generated before the
 > write phase and printed to stderr after install completes.
 
 

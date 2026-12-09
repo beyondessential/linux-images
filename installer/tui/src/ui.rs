@@ -284,7 +284,7 @@ pub enum VerityMessage {
     Error(String),
 }
 
-// r[impl installer.tui.progress+4]
+// r[impl installer.tui.progress+5]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstallPhase {
     Writing,
@@ -1028,8 +1028,8 @@ impl AppState {
             Screen::Login => Screen::Timezone,
             Screen::LoginTailscale | Screen::LoginSshKeys | Screen::LoginGithub => return,
             Screen::Timezone => Screen::NetworkResults,
-            // r[impl installer.tui.confirmation+8]
-            // r[impl installer.encryption.recovery-passphrase+3]
+            // r[impl installer.tui.confirmation+9]
+            // r[impl installer.encryption.recovery-passphrase+4]
             Screen::NetworkResults => {
                 if self.disk_encryption.is_encrypted() && self.recovery_passphrase.is_none() {
                     self.recovery_passphrase =
@@ -1037,7 +1037,7 @@ impl AppState {
                 }
                 Screen::Confirmation
             }
-            // r[impl installer.tui.progress+4]
+            // r[impl installer.tui.progress+5]
             Screen::Confirmation => Screen::Installing,
             Screen::Installing => return,
             Screen::Done | Screen::Error(_) => return,
@@ -1428,7 +1428,7 @@ impl AppState {
         "yes"
     }
 
-    // r[impl installer.tui.confirmation+8]
+    // r[impl installer.tui.confirmation+9]
     pub fn is_confirmed(&self) -> bool {
         self.confirm_input
             .trim()
@@ -2063,7 +2063,7 @@ mod tests {
         assert_eq!(state.screen, Screen::LoginGithub);
     }
 
-    // r[verify installer.tui.confirmation+8]
+    // r[verify installer.tui.confirmation+9]
     #[test]
     fn confirmation_requires_explicit_yes() {
         let mut state = make_state();
@@ -2076,7 +2076,7 @@ mod tests {
         assert!(state.is_confirmed());
     }
 
-    // r[verify installer.tui.confirmation+8]
+    // r[verify installer.tui.confirmation+9]
     #[test]
     fn done_and_error_do_not_advance() {
         let mut state = make_state();
@@ -2834,7 +2834,7 @@ mod tests {
         assert_eq!(cfg.unwrap().timezone.as_deref(), Some("Asia/Tokyo"));
     }
 
-    // r[verify installer.tui.progress+4]
+    // r[verify installer.tui.progress+5]
     #[test]
     fn confirmation_advances_to_installing() {
         let mut state = make_state();
@@ -2844,7 +2844,7 @@ mod tests {
         assert_eq!(state.screen, Screen::Installing);
     }
 
-    // r[verify installer.tui.progress+4]
+    // r[verify installer.tui.progress+5]
     #[test]
     fn installing_advance_is_noop() {
         let mut state = make_state();
@@ -2853,7 +2853,7 @@ mod tests {
         assert_eq!(state.screen, Screen::Installing);
     }
 
-    // r[verify installer.tui.progress+4]
+    // r[verify installer.tui.progress+5]
     #[test]
     fn installing_no_go_back() {
         let mut state = make_state();

@@ -436,7 +436,7 @@ fn handle_key(key: KeyEvent, state: &mut AppState) -> KeyAction {
 
         Screen::Installing => {}
 
-        // r[impl installer.tui.progress+4]
+        // r[impl installer.tui.progress+5]
         Screen::Done => {
             if key.code == KeyCode::Enter {
                 return KeyAction::Reboot;
@@ -629,7 +629,7 @@ fn spawn_install_worker(
     };
     let disk_encryption = state.disk_encryption;
     let install_config = state.install_config_fields();
-    // r[impl installer.encryption.recovery-passphrase+3]
+    // r[impl installer.encryption.recovery-passphrase+4]
     let passphrase = state.recovery_passphrase.clone();
     let tailscale_netcheck_ok = state.netcheck_result.as_ref().is_some_and(|r| r.success);
     let tx = tx.clone();
@@ -679,7 +679,7 @@ fn run_full_install(
         .context("reading partition image sizes")?;
     writer::check_disk_size(total_image_size, disk_size).context("disk size check")?;
 
-    // r[impl installer.tui.progress+4]
+    // r[impl installer.tui.progress+5]
     let send_phase = |phase: InstallPhase| {
         let _ = tx.send(WorkerMessage::Progress(ProgressSnapshot {
             bytes_written: 0,

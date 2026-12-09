@@ -1294,7 +1294,7 @@ fn render_login_github(frame: &mut Frame, area: Rect, state: &AppState) {
     frame.render_widget(paragraph, area);
 }
 
-// r[impl installer.tui.confirmation+8]
+// r[impl installer.tui.confirmation+9]
 // r[impl installer.tui.password+4]
 // r[impl installer.tui.timezone]
 fn render_timezone(frame: &mut Frame, area: Rect, state: &AppState) {
@@ -1365,7 +1365,7 @@ fn render_timezone(frame: &mut Frame, area: Rect, state: &AppState) {
     frame.render_widget(list, chunks[1]);
 }
 
-// r[impl installer.tui.confirmation+8]
+// r[impl installer.tui.confirmation+9]
 fn render_confirmation(frame: &mut Frame, area: Rect, state: &AppState) {
     let disk = state.selected_disk();
     let disk_desc = disk
@@ -1401,7 +1401,7 @@ fn render_confirmation(frame: &mut Frame, area: Rect, state: &AppState) {
         ]),
     ];
 
-    // r[impl installer.tui.confirmation+8]
+    // r[impl installer.tui.confirmation+9]
     let net_summary = state.network_summary();
     for (i, part) in net_summary.lines().enumerate() {
         if i == 0 {
@@ -1456,7 +1456,7 @@ fn render_confirmation(frame: &mut Frame, area: Rect, state: &AppState) {
         }
     }
 
-    // r[impl installer.encryption.recovery-passphrase+3]
+    // r[impl installer.encryption.recovery-passphrase+4]
     if let Some(ref passphrase) = state.recovery_passphrase {
         lines.push(Line::from(""));
         lines.push(Line::from(Span::styled(
@@ -1503,7 +1503,7 @@ fn render_confirmation(frame: &mut Frame, area: Rect, state: &AppState) {
     frame.render_widget(paragraph, area);
 }
 
-// r[impl installer.tui.progress+4]
+// r[impl installer.tui.progress+5]
 fn render_installing(frame: &mut Frame, area: Rect, state: &AppState) {
     let chunks = Layout::vertical([Constraint::Min(0), Constraint::Length(3)]).split(area);
 
@@ -1553,7 +1553,7 @@ fn render_installing(frame: &mut Frame, area: Rect, state: &AppState) {
     }
 }
 
-// r[impl installer.tui.progress+4]
+// r[impl installer.tui.progress+5]
 fn render_done(frame: &mut Frame, area: Rect, state: &AppState) {
     let mut lines = vec![
         Line::from(""),
@@ -1566,7 +1566,7 @@ fn render_done(frame: &mut Frame, area: Rect, state: &AppState) {
         Line::from(""),
     ];
 
-    // r[impl installer.encryption.recovery-passphrase+3]
+    // r[impl installer.encryption.recovery-passphrase+4]
     if let Some(ref passphrase) = state.recovery_passphrase {
         lines.push(Line::from(Span::styled(
             "  Recovery Passphrase",
