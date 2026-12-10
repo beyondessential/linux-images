@@ -855,8 +855,9 @@ check "systemd stores no core dumps" grep -qx "Storage=none" "$MNT/etc/systemd/c
 # r[verify image.hardening.banners]
 check "the local banner carries the notice" grep -q "^Authorised users only" "$MNT/etc/issue"
 check "login banners name no operating system" bash -c '! grep -qiE "ubuntu|\\[rsv]" "$1/etc/issue" "$1/etc/issue.net"' _ "$MNT"
-check "the dynamic message of the day does not name the release" bash -c '[ ! -x "$1/etc/update-motd.d/00-header" ]' _ "$MNT"
-check "pam_motd names its message files" bash -c '! grep -hE "^session.*pam_motd\.so" "$1/etc/pam.d/login" "$1/etc/pam.d/sshd" | grep -qv "motd="' _ "$MNT"
+check "PAM shows only /etc/motd" bash -c '! grep -hE "^session.*pam_motd\.so" "$1"/etc/pam.d/* | grep -qv " motd=/etc/motd "' _ "$MNT"
+check "/etc/motd links to the image guide" grep -q "docs/GUIDE-IMAGES.md" "$MNT/etc/motd"
+check "/etc/motd is root's, mode 644" bash -c '[ "$(stat -c "%U:%G %a" "$1/etc/motd")" = "root:root 644" ]' _ "$MNT"
 # r[verify image.hardening.su]
 check "su requires the empty sugroup" bash -c 'grep -q "^auth[[:space:]]*required[[:space:]]*pam_wheel.so use_uid group=sugroup" "$1/etc/pam.d/su" && [ -z "$(chroot "$1" getent group sugroup | cut -d: -f4)" ]' _ "$MNT"
 # r[verify image.hardening.empty-passwords]

@@ -540,7 +540,8 @@ r[image.hardening.banners]
 The local and remote login banners must say that use is for authorised users
 and may be monitored, and must not name the operating system or its version.
 SSH must show the remote banner before authentication.
-Every message-of-the-day file that PAM shows must be named explicitly.
+PAM must show no dynamic message of the day, only a static one named
+explicitly, which links to the image guide and the hardening register.
 
 r[image.hardening.su]
 No user may use `su` to become another user; root may. Changing user is done

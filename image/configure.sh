@@ -527,15 +527,15 @@ sed -i 's/[[:space:]]nullok\b//' /usr/share/pam-configs/unix /etc/pam.d/common-a
 # or version, and the message of the day comes from named files only.
 # /etc/issue is written with the network addresses (r[image.base.login-banner]).
 install -m 644 /tmp/files/hardening/issue /etc/issue.net
-# The dynamic message of the day keeps its other parts, but not the header
-# that names the release.
-[ -f /etc/update-motd.d/00-header ] && chmod -x /etc/update-motd.d/00-header
-for f in /etc/pam.d/login /etc/pam.d/sshd /etc/pam.d/remote; do
-    [ -f "$f" ] || continue
+# No dynamic message of the day: it names the release. The static one points
+# at this repository's guide and hardening notes.
+install -m 644 -o root -g root /tmp/files/hardening/motd /etc/motd
+for f in $(grep -l pam_motd /etc/pam.d/*); do
+    sed -i -E '/^session[[:space:]]+optional[[:space:]]+pam_motd\.so[[:space:]]+motd=\/run\/motd\.dynamic/d' "$f"
     sed -i -E 's|^(session[[:space:]]+optional[[:space:]]+pam_motd\.so)[[:space:]]+noupdate$|\1 motd=/etc/motd noupdate|' "$f"
 done
-! grep -qE '^session[[:space:]]+optional[[:space:]]+pam_motd\.so[[:space:]]+noupdate$' /etc/pam.d/login /etc/pam.d/sshd || {
-    echo "a pam_motd line still names no message file" >&2
+! grep -hE '^session[[:space:]]+(optional|required)[[:space:]]+pam_motd\.so' /etc/pam.d/* | grep -qv ' motd=/etc/motd ' || {
+    echo "a pam_motd line shows something other than /etc/motd" >&2
     exit 1
 }
 
