@@ -441,6 +441,20 @@ r[image.hardening.apparmor]
 AppArmor and its utilities must be installed, and the profiles that installed
 packages ship must be loaded at boot.
 
+r[image.hardening.session-defaults]
+Interactive shells must be logged out after 900 seconds idle at the prompt,
+and a session must not be able to lengthen or remove that timeout. Login
+sessions and interactive shells must start with a umask of `027`, so that new
+files are not readable by other users.
+
+r[image.hardening.sudo]
+sudo must run commands in a pseudo-terminal and must log every use to
+`/var/log/sudo.log`. The image's sudo configuration must be valid.
+
+r[image.hardening.rsync-daemon]
+The rsync daemon must be masked, so that it cannot be started even if a
+configuration for it is added. The rsync client stays installed.
+
 ## Firewall
 
 r[image.firewall.policy]
