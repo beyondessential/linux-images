@@ -597,6 +597,13 @@ create_hostname_file: false
 EOF
 fi
 
+# r[impl image.credentials.host-key-regen]: cloud-init deletes the host keys on
+# an instance's first boot but makes none, so bes-ssh-keygen (ordered after it)
+# makes them with the key types the image requires.
+cat > /etc/cloud/cloud.cfg.d/90-bes-ssh-keys.cfg << 'EOF'
+ssh_genkeytypes: []
+EOF
+
 # Allow the default user to sudo without password (cloud-init default)
 cat > /etc/sudoers.d/90-cloud-init-users << 'EOF'
 # Created by BES image builder

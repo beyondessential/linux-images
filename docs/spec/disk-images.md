@@ -710,7 +710,8 @@ A service must be installed and enabled that regenerates SSH host keys on
 first boot when they are missing. The service must run before the SSH
 daemon starts and must be conditioned on a host key file not existing so
 that it is a no-op on subsequent boots. It must make an Ed25519 key, an ECDSA
-P-384 key and an RSA key of 3072 bits.
+P-384 key and an RSA key of 3072 bits, and no other first-boot step may make
+host keys of other types.
 
 ## Cloud-Init
 
