@@ -17,5 +17,6 @@ SystemMaxUse=${mib}M"
 if [ "$(cat "$conf" 2>/dev/null || true)" != "$want" ]; then
     mkdir -p "${conf%/*}"
     printf '%s\n' "$want" > "$conf"
+    echo "journal limit set to ${mib}M"
     systemctl restart systemd-journald.service
 fi
