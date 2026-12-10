@@ -52,7 +52,7 @@ CIS asks for exactly one time synchronisation daemon and accepts chrony or syste
 - CIS 6.1.2.2: Enable rsyslog Service (`service_rsyslog_enabled`)
 - CIS 6.1.2.3: Ensure rsyslog Default File Permissions Configured (`rsyslog_filecreatemode`)
 
-CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages.
+CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages. Servers that BES deploys also copy their logs, the journal included, off the server through Canopy backups (`system-logs`).
 
 ## Deviations
 

@@ -123,7 +123,6 @@ install -m 644 /tmp/files/52-bes-unattended-upgrades /etc/apt/apt.conf.d/52-bes-
 # Third-party APT repositories
 # ============================================================
 bash /tmp/scripts/setup-bes-tools.sh
-bash /tmp/scripts/setup-kopia.sh
 
 # ============================================================
 # Dracut (replaces initramfs-tools)

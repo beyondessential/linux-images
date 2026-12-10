@@ -974,10 +974,9 @@ check "bes-tools signing key installed" test -f "$MNT/etc/apt/keyrings/bes-tools
 check "bes-tools apt repo configured" test -f "$MNT/etc/apt/sources.list.d/bes-tools.list"
 check "bes-tools apt pin configured" test -f "$MNT/etc/apt/preferences.d/99-bes-tools"
 
-# r[verify image.packages.kopia]
-check "Kopia signing key installed" test -f "$MNT/etc/apt/keyrings/kopia-keyring.gpg"
-check "Kopia apt repo configured" test -f "$MNT/etc/apt/sources.list.d/kopia.list"
-check "Kopia apt pin configured" test -f "$MNT/etc/apt/preferences.d/99-kopia"
+# r[verify image.packages.kopia+2]
+check "Kopia is preferred from bes-tools" grep -qx "Package: bestool upki kopia" "$MNT/etc/apt/preferences.d/99-bes-tools"
+check_not "no upstream Kopia apt repo" test -e "$MNT/etc/apt/sources.list.d/kopia.list"
 
 # r[verify image.packages.tailscale]
 check "Tailscale signing key installed" test -f "$MNT/usr/share/keyrings/tailscale-archive-keyring.gpg"
@@ -1302,8 +1301,8 @@ if [ -x "$MNT/usr/bin/dpkg-query" ]; then
     fi
     # r[verify image.packages.podman]
     check_pkg_version podman   5.0.0  "image.packages.podman"
-    # r[verify image.packages.kopia]
-    check_pkg_version kopia    0.22.0 "image.packages.kopia"
+    # r[verify image.packages.kopia+2]
+    check_pkg_version kopia    0.22.0 "image.packages.kopia+2"
     # r[verify image.packages.tailscale]
     check_pkg_version tailscale 1.92.0 "image.packages.tailscale"
     # r[verify image.packages.bestool+2]

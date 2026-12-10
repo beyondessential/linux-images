@@ -146,9 +146,9 @@ the OS archive is preferred.
 r[image.packages.podman]
 Podman version >=5.0.0 must be pre-installed.
 
-r[image.packages.kopia]
-Kopia version >=0.22.0 must be pre-installed.
-The official Kopia apt repository must be configured and preferred.
+r[image.packages.kopia+2]
+Kopia version >=0.22.0 must be pre-installed, from the bes-tools APT repo,
+which must be preferred for it.
 
 r[image.packages.tailscale]
 Tailscale version >=1.92.0 must be pre-installed.
