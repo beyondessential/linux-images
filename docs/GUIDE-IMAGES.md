@@ -76,8 +76,7 @@ Idle shells are logged out after 15 minutes at the prompt; a running command is 
 sudo logs every use to `/var/log/sudo.log`.
 
 New files are created with umask `027`, so they are not readable by other users.
-This applies to commands run through `sudo` too: a file you create by hand under `/etc` (with `sudo tee`, say) will be readable by root and its group only.
-If a service that runs as another user needs to read it, set its mode explicitly, for example with `sudo chmod 644`.
+Commands run through `sudo` use the usual `022` instead, so files created as root (with `sudo tee`, say) stay readable by services that run as other users.
 
 ## Networking
 
