@@ -960,13 +960,16 @@ test-compliance: _ensure-raw _prepare-firmware compliance-content
       exit 1
     fi
 
-    mcopy -n -o -i "$SCAN_DISK" ::results.xml ::report.html ::oscap.log "$SCAN_DIR/"
+    mcopy -n -o -i "$SCAN_DISK" ::results.xml ::report.html ::oscap.log ::findings.txt "$SCAN_DIR/"
     rm -f "$SCAN_DISK"
     python3 scripts/compliance.py summary \
       --ds working/scap/ssg-ubuntu2404-ds.xml \
       --results "$SCAN_DIR/results.xml" \
       --name "{{ variant }}, {{ arch }}" > "$SCAN_DIR/summary.md"
     cat "$SCAN_DIR/summary.md"
+    echo "::group::What the system-wide rules found"
+    cat "$SCAN_DIR/findings.txt"
+    echo "::endgroup::"
 
 # Run E2E install test: boot ISO in QEMU, auto-install to blank disk, verify
 test-e2e: _validate-variant _validate-arch

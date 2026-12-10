@@ -113,6 +113,12 @@ check "a short password fails the rules" bash -c '! echo shortpw | pwscore'
 check "a dictionary password fails the rules" bash -c '! echo password1234567 | pwscore'
 # r[verify image.hardening.lockout]
 check "faillock is active for the ubuntu user" faillock --user ubuntu
+# r[verify image.hardening.ssh]
+check "sshd runs with the hardening settings" bash -c 'sshd -T 2>/dev/null | grep -qx "maxauthtries 4"'
+# r[verify image.hardening.journal]
+check "journal is on disk" test -d /var/log/journal
+# r[verify image.hardening.core-dumps]
+check "core dump limit is zero for users" bash -c '[ "$(runuser -l ubuntu -c "ulimit -Hc")" = 0 ]'
 # r[verify image.packages.security-updates]
 check "automatic upgrades are scheduled" systemctl is-enabled apt-daily-upgrade.timer
 check "automatic upgrades are on" bash -c 'apt-config dump APT::Periodic::Unattended-Upgrade | grep -q "\"1\""'

@@ -815,6 +815,28 @@ check "faillock checks before authentication" grep -qE '^auth\s+requisite\s+pam_
 check "faillock records failures" grep -qE '^auth\s+\[default=die\]\s+pam_faillock\.so authfail' "$MNT/etc/pam.d/common-auth"
 check "faillock is in the account stack" grep -qE '^account\s+required\s+pam_faillock\.so' "$MNT/etc/pam.d/common-account"
 
+# r[verify image.hardening.ssh]
+check "SSH hardening drop-in is read first" test -f "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+check "SSH allows 4 authentication attempts" grep -qx "MaxAuthTries 4" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+check "SSH offers only SHA-2 MACs" bash -c '! grep "^MACs" "$1" | grep -qiE "sha1|md5|umac"' _ "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+check "SSH configuration is root-only" bash -c '[ "$(stat -c %a "$1/etc/ssh/sshd_config")" = 600 ] && ! find "$1/etc/ssh/sshd_config.d" -name "*.conf" ! -perm 600 | grep -q .' _ "$MNT"
+check "SSH configuration parses with the hardening settings" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -qx "maxauthtries 4"' _ "$MNT"
+# r[verify image.hardening.cron]
+check "only root may use cron and at" bash -c '[ "$(cat "$1/etc/cron.allow")" = root ] && [ "$(cat "$1/etc/at.allow")" = root ]' _ "$MNT"
+check "crontab is root-only" bash -c '[ "$(stat -c %a "$1/etc/crontab")" = 600 ] && [ "$(stat -c %a "$1/etc/cron.daily")" = 700 ]' _ "$MNT"
+# r[verify image.hardening.journal]
+check "journal is persistent and compressed" bash -c 'grep -qx "Storage=persistent" "$1" && grep -qx "Compress=yes" "$1" && grep -qx "ForwardToSyslog=no" "$1"' _ "$MNT/etc/systemd/journald.conf.d/50-bes.conf"
+# r[verify image.hardening.core-dumps]
+check "core dumps are off" grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' "$MNT/etc/security/limits.d/50-bes-coredumps.conf"
+# r[verify image.hardening.su]
+check "su requires the empty sugroup" bash -c 'grep -q "^auth[[:space:]]*required[[:space:]]*pam_wheel.so use_uid group=sugroup" "$1/etc/pam.d/su" && [ -z "$(chroot "$1" getent group sugroup | cut -d: -f4)" ]' _ "$MNT"
+# r[verify image.hardening.empty-passwords]
+check "no empty passwords, even after pam-auth-update" bash -c '! grep -q nullok "$1/etc/pam.d/common-auth" "$1/usr/share/pam-configs/unix"' _ "$MNT"
+# r[verify image.hardening.user-files]
+check "user start-up files are not readable by others" bash -c '! find "$1/etc/skel" "$1/home" "$1/root" -maxdepth 2 -name ".*" -type f -perm /0004 | grep -q .' _ "$MNT"
+# r[verify image.hardening.kernel-parameters]
+check "martian packets are logged" grep -qx "net.ipv4.conf.all.log_martians = 1" "$MNT/etc/sysctl.d/99-bes-hardening.conf"
+
 # r[verify image.packages.security-updates]
 check "unattended-upgrades is installed" bash -c 'chroot "$1" dpkg-query -W -f="\${Status}" unattended-upgrades | grep -qx "install ok installed"' _ "$MNT"
 check "security updates are enabled" grep -qF 'APT::Periodic::Unattended-Upgrade "1";' "$MNT/etc/apt/apt.conf.d/20auto-upgrades"

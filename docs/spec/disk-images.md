@@ -493,6 +493,40 @@ After 4 consecutive failed password authentications, an account must be
 refused for 900 seconds. Authentication that does not use the account's
 password, such as SSH keys, must not count towards the limit.
 
+r[image.hardening.ssh]
+The SSH server must refuse host-based and `.rhosts` authentication, empty
+passwords and environment variables passed by the client. It must log at the
+INFO level; give a client 60 seconds to authenticate; allow 4 authentication
+attempts per connection, 10 sessions per connection and at most 10
+unauthenticated connections before it starts refusing them (refusing them all
+at 60); and drop a client that has not answered for 15 minutes. It must offer
+only authenticated ciphers or counter mode ciphers, and only SHA-2 MACs. Its
+configuration must be readable by root only, and must take precedence over
+any later drop-in that sets the same options.
+
+r[image.hardening.cron]
+Only root may schedule jobs with cron or at, and only root may read the
+system's job definitions.
+
+r[image.hardening.journal]
+The journal must be kept across reboots and compressed, and must not be
+copied to a syslog daemon.
+
+r[image.hardening.core-dumps]
+Processes must not write core dumps.
+
+r[image.hardening.su]
+No user may use `su` to become another user; root may. Changing user is done
+with sudo, which is logged.
+
+r[image.hardening.empty-passwords]
+No account may log in with an empty password, including after the PAM
+configuration is regenerated.
+
+r[image.hardening.user-files]
+The shell start-up files of every user, and those copied to new users, must
+not be readable by others.
+
 ## Firewall
 
 r[image.firewall.policy]
