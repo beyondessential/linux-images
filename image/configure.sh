@@ -478,6 +478,7 @@ for f in /etc/cron.allow /etc/at.allow; do
     echo root > "$f"
     chmod 640 "$f"
 done
+chgrp crontab /etc/cron.allow
 rm -f /etc/cron.deny /etc/at.deny
 
 # r[impl image.hardening.journal]
@@ -486,6 +487,8 @@ install -m 644 /tmp/files/hardening/50-bes-journald.conf /etc/systemd/journald.c
 
 # r[impl image.hardening.core-dumps]
 install -m 644 /tmp/files/hardening/50-bes-coredumps.conf /etc/security/limits.d/50-bes-coredumps.conf
+grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' /etc/security/limits.conf \
+    || printf '*\thard\tcore\t0\n' >> /etc/security/limits.conf
 
 # r[impl image.hardening.su]: su is refused to everyone (sudo is the way to
 # change user), through a group that has no members.

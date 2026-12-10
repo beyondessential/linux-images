@@ -3,7 +3,9 @@
 #
 # Usage: scripts/build-scap-content.sh OUTPUT_DIR
 #
-# Writes OUTPUT_DIR/ssg-ubuntu2404-ds.xml. Needs git, cmake, python3 with
+# Writes OUTPUT_DIR/ssg-ubuntu2404-ds.xml, and the script checks (SCE) that
+# some rules use under OUTPUT_DIR/ubuntu2404/checks/sce, where the scanner
+# looks for them next to the data stream. Needs git, cmake, python3 with
 # jinja2 and PyYAML, xsltproc and xmllint.
 #
 # r[impl compliance.baseline]
@@ -23,7 +25,9 @@ mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 
 STAMP="$OUT/.cac-version"
-if [ -f "$OUT/ssg-ubuntu2404-ds.xml" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$CAC_VERSION+$EXTRA_CODENAMES" ]; then
+# Bump the suffix when the shape of what is built here changes.
+BUILD_ID="$CAC_VERSION+$EXTRA_CODENAMES+sce"
+if [ -f "$OUT/ssg-ubuntu2404-ds.xml" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$BUILD_ID" ]; then
     echo "SCAP content $CAC_VERSION already built in $OUT"
     exit 0
 fi
@@ -46,5 +50,13 @@ sed -i "s/\\^DISTRIB_CODENAME=noble\\\$/^DISTRIB_CODENAME=(noble|${EXTRA_CODENAM
 }
 
 cp "$SRC/content/build/ssg-ubuntu2404-ds.xml" "$OUT/"
-echo "$CAC_VERSION+$EXTRA_CODENAMES" > "$STAMP"
+SCE="$SRC/content/build/ubuntu2404/checks/sce"
+[ -n "$(ls -A "$SCE" 2>/dev/null)" ] || {
+    echo "ERROR: the build produced no script checks in $SCE" >&2
+    exit 1
+}
+rm -rf "$OUT/ubuntu2404"
+mkdir -p "$OUT/ubuntu2404/checks"
+cp -r "$SCE" "$OUT/ubuntu2404/checks/sce"
+echo "$BUILD_ID" > "$STAMP"
 echo "Built SCAP content $CAC_VERSION into $OUT"

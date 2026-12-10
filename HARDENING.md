@@ -16,7 +16,7 @@ and why. Every other rule of the profile is expected to pass.
 | Status | Rules | Meaning |
 |---|---|---|
 | Alternative | 10 | CIS accepts another way, and the images meet the recommendation that way. |
-| Deviation | 26 | The images knowingly do not meet the rule, for the reason given. |
+| Deviation | 30 | The images knowingly do not meet the rule, for the reason given. |
 | Planned | 0 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
@@ -73,6 +73,16 @@ USB storage stays available. Pi images boot from USB drives, and operators use U
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
+### AppArmor profiles in unconfined mode
+
+- CIS 1.3.1.3: All AppArmor Profiles are in enforce or complain mode (`all_apparmor_profiles_in_enforce_complain_mode`)
+
+Ubuntu ships some AppArmor profiles in its unconfined mode on purpose: they exist to let named programs (browsers, sandboxes, container tools) create user namespaces, which Ubuntu otherwise restricts. Switching them to complain or enforce mode would confine programs those profiles were never written to confine, and break them.
+
+**Compensating control:** Every other loaded profile enforces; unprivileged user namespaces stay restricted to the programs those profiles name.
+
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
+
 ### Boot loader password
 
 - CIS 1.4.1: Set Boot Loader Password in grub2 (`grub2_password`)
@@ -83,6 +93,16 @@ The images are public, so they cannot carry a boot loader password that is secre
 **Compensating control:** Full-disk encryption on metal and Pi images.
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-06-30.
+
+### Time sources
+
+- CIS 2.3.3.1: Chrony Configure Pool and Server (`chronyd_configure_pool_and_server`)
+
+chrony uses Ubuntu's time servers over NTS, which authenticates the time, configured in /etc/chrony/sources.d. The check only looks for unauthenticated pool.ntp.org entries in chrony.conf itself.
+
+**Compensating control:** Time comes from authenticated (NTS) sources.
+
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
 ### Forwarding and IPv6 router advertisements
 
@@ -105,6 +125,16 @@ Forwarding is on: containers reach the network through it, and so do Tailscale s
 Reverse path filtering is loose (2) rather than strict (1): strict filtering drops the asymmetric traffic of Tailscale, the remote access path.
 
 **Compensating control:** The host firewall denies incoming traffic by default.
+
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
+
+### Firewall rules for every open port
+
+- CIS 4.2.6: Ensure ufw Firewall Rules Exist for All Open Ports (`ufw_rules_for_open_ports`)
+
+Three listening sockets have no firewall rule of their own: the local DNS resolver on 127.0.0.54 (the check only recognises 127.0.0.1 as local), the DHCP client, and Tailscale's own encrypted transport, which connects outwards and works without an incoming rule. Without a rule, incoming traffic to them is denied.
+
+**Compensating control:** The firewall denies incoming traffic that no rule allows.
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
@@ -192,6 +222,16 @@ Passwords are not forced to expire. NIST SP 800-63B advises against periodic pas
 Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.
 
 **Compensating control:** The deployment's endpoint security agent sends its security telemetry off the server; the journal is kept on disk across reboots.
+
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
+
+### Package log permissions
+
+- CIS 6.1.4.1: Verify permissions of log files (`permissions_local_var_log`)
+
+The apt, dpkg and unattended-upgrades logs are readable by every local user, as Ubuntu creates them. They list package names and versions, which any local user can already read from the package database; the other logs meet the rule.
+
+**Compensating control:** None needed: the logs hold nothing that is not already readable.
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 

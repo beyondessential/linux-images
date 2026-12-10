@@ -925,6 +925,9 @@ test-compliance: _ensure-raw _prepare-firmware compliance-content
     truncate -s 256M "$SCAN_DISK"
     mkfs.vfat -n BESSCAN "$SCAN_DISK" > /dev/null
     mcopy -i "$SCAN_DISK" working/scap/ssg-ubuntu2404-ds.xml compliance/tailoring.xml ::
+    # The script checks (SCE) are found next to the data stream; without them
+    # the rules that only have a script check come back as errors.
+    mcopy -s -i "$SCAN_DISK" working/scap/ubuntu2404 ::
 
     TEST_IMAGE="{{ work_dir }}/test-compliance.img"
     trap 'rm -f "$TEST_IMAGE"' EXIT

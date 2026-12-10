@@ -544,6 +544,17 @@ allowed.
 r[image.firewall.enabled]
 UFW must be force-enabled during image configuration.
 
+r[image.firewall.loopback]
+UFW must accept all traffic on the loopback interface, in both directions, and
+must drop incoming traffic from a loopback address (`127.0.0.0/8`, `::1`) that
+arrives on any other interface. These rules must be stored as UFW rules, so
+that `ufw status` lists them.
+
+r[image.firewall.kernel-settings]
+Starting UFW must not undo a kernel setting that
+r[image.hardening.kernel-parameters] requires: in particular, martian packets
+must stay logged.
+
 r[image.firewall.manageable]
 The firewall rules shipped in the image must be stored in the form UFW itself
 writes, so that UFW's own commands can list and modify them on a booted

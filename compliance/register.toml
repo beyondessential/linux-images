@@ -275,3 +275,62 @@ would break whenever a service moves.
 compensating = "Incoming traffic is denied by default; the endpoint security agent."
 accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
+
+[[entry]]
+title = "Firewall rules for every open port"
+rules = ["ufw_rules_for_open_ports"]
+status = "deviation"
+reason = """
+Three listening sockets have no firewall rule of their own: the local DNS
+resolver on 127.0.0.54 (the check only recognises 127.0.0.1 as local), the
+DHCP client, and Tailscale's own encrypted transport, which connects outwards
+and works without an incoming rule. Without a rule, incoming traffic to them
+is denied.
+"""
+compensating = "The firewall denies incoming traffic that no rule allows."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Time sources"
+rules = ["chronyd_configure_pool_and_server"]
+status = "deviation"
+reason = """
+chrony uses Ubuntu's time servers over NTS, which authenticates the time,
+configured in /etc/chrony/sources.d. The check only looks for unauthenticated
+pool.ntp.org entries in chrony.conf itself.
+"""
+compensating = "Time comes from authenticated (NTS) sources."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Package log permissions"
+rules = ["permissions_local_var_log"]
+status = "deviation"
+reason = """
+The apt, dpkg and unattended-upgrades logs are readable by every local user,
+as Ubuntu creates them. They list package names and versions, which any local
+user can already read from the package database; the other logs meet the rule.
+"""
+compensating = "None needed: the logs hold nothing that is not already readable."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "AppArmor profiles in unconfined mode"
+rules = ["all_apparmor_profiles_in_enforce_complain_mode"]
+status = "deviation"
+reason = """
+Ubuntu ships some AppArmor profiles in its unconfined mode on purpose: they
+exist to let named programs (browsers, sandboxes, container tools) create user
+namespaces, which Ubuntu otherwise restricts. Switching them to complain or
+enforce mode would confine programs those profiles were never written to
+confine, and break them.
+"""
+compensating = """
+Every other loaded profile enforces; unprivileged user namespaces stay
+restricted to the programs those profiles name.
+"""
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31

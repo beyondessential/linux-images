@@ -1,6 +1,6 @@
 #!/bin/bash
 # r[image.firewall.policy] r[image.firewall.ssh] r[image.firewall.http] r[image.firewall.enabled]
-# r[image.firewall.manageable]
+# r[image.firewall.manageable] r[image.firewall.loopback] r[image.firewall.kernel-settings]
 #
 # UFW firewall configuration for BES images.
 # Writes config files directly rather than running `ufw` commands,
@@ -21,6 +21,14 @@ sed -i \
     -e 's/^DEFAULT_OUTPUT_POLICY=.*/DEFAULT_OUTPUT_POLICY="ACCEPT"/' \
     -e 's/^DEFAULT_FORWARD_POLICY=.*/DEFAULT_FORWARD_POLICY="ACCEPT"/' \
     /etc/default/ufw
+
+# r[image.firewall.kernel-settings]: ufw applies its own kernel settings when it
+# starts, after sysctl.d; its default turns martian logging off again.
+sed -i -E 's|^(net/ipv4/conf/(all\|default)/log_martians)=0$|\1=1|' /etc/ufw/sysctl.conf
+grep -qx 'net/ipv4/conf/all/log_martians=1' /etc/ufw/sysctl.conf || {
+    echo "ufw's sysctl.conf no longer sets log_martians; check r[image.firewall.kernel-settings]" >&2
+    exit 1
+}
 
 # r[image.firewall.manageable]: ufw stores each rule's comment hex-encoded in
 # its tuple line; a plain-text comment there makes `ufw status` crash.
@@ -48,6 +56,21 @@ write_rules() {
 :${prefix}-user-limit - [0:0]
 :${prefix}-user-limit-accept - [0:0]
 ### RULES ###
+
+EOF
+    # r[image.firewall.loopback]: accept everything on the loopback interface,
+    # and drop loopback source addresses that arrive on any other interface.
+    local loopback=127.0.0.0/8
+    [ "$prefix" = ufw ] || loopback=::1
+    cat << EOF
+### tuple ### allow any any $any any $any in_lo
+-A ${prefix}-user-input -i lo -j ACCEPT
+
+### tuple ### allow any any $any any $any out_lo
+-A ${prefix}-user-output -o lo -j ACCEPT
+
+### tuple ### deny any any $any any $loopback in
+-A ${prefix}-user-input -s $loopback -j DROP
 
 EOF
     # r[image.firewall.ssh]: Allow SSH
