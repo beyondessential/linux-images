@@ -113,6 +113,10 @@ mkdir -p /etc/needrestart/conf.d
 install -m 644 /tmp/files/needrestart/50-bes-autorestart.conf \
     /etc/needrestart/conf.d/50-bes-autorestart.conf
 
+# r[impl image.packages.security-updates]
+install -m 644 /tmp/files/20auto-upgrades /etc/apt/apt.conf.d/20auto-upgrades
+install -m 644 /tmp/files/52-bes-unattended-upgrades /etc/apt/apt.conf.d/52-bes-unattended-upgrades
+
 # ============================================================
 # Third-party APT repositories
 # ============================================================
@@ -187,6 +191,30 @@ install -m 644 /tmp/files/hardening/bes-kernel-modules.conf /etc/modprobe.d/bes-
 install -m 644 /tmp/files/dracut/06-bes-hardening.conf /etc/dracut.conf.d/06-bes-hardening.conf
 # r[impl image.hardening.apparmor]
 systemctl enable apparmor.service
+
+# r[impl image.hardening.session-defaults]
+install -m 644 /tmp/files/hardening/bes-session.sh /etc/profile.d/bes-session.sh
+# Non-login interactive shells skip /etc/profile.d, and login.defs covers every
+# PAM session (pam_umask), including non-interactive ones.
+echo 'umask 027' >> /etc/bash.bashrc
+if grep -q '^UMASK[[:space:]]' /etc/login.defs; then
+    sed -i 's/^UMASK[[:space:]].*/UMASK\t\t027/' /etc/login.defs
+else
+    printf 'UMASK\t\t027\n' >> /etc/login.defs
+fi
+
+# r[impl image.hardening.sudo]
+install -m 440 /tmp/files/hardening/50-bes-sudo /etc/sudoers.d/50-bes-sudo
+visudo -c
+
+# r[impl image.hardening.rsync-daemon]
+systemctl mask rsync.service
+
+# r[impl image.hardening.temp-mounts]
+# /tmp is systemd's own tmpfs (tmp.mount); the drop-in restates its options
+# with noexec added. /var/tmp and /dev/shm are in /etc/fstab below.
+mkdir -p /etc/systemd/system/tmp.mount.d
+install -m 644 /tmp/files/hardening/tmp-mount-noexec.conf /etc/systemd/system/tmp.mount.d/50-bes-noexec.conf
 
 # ============================================================
 # Console font
@@ -348,6 +376,8 @@ case "$VARIANT" in
 # <device>                   <mountpoint>         <fs>  <options>                           <dump> <pass>
 /dev/mapper/root             /                    btrfs subvol=@,compress=zstd:1                 0 1
 /dev/mapper/root             /var/lib/postgresql   btrfs subvol=@postgres,compress=zstd:1         0 2
+/dev/mapper/root             /var/tmp             btrfs subvol=@var_tmp,compress=zstd:1,nodev,nosuid,noexec 0 2
+tmpfs                        /dev/shm             tmpfs defaults,nodev,nosuid,noexec          0 0
 /dev/disk/by-partlabel/xboot /boot                ext4  defaults                                 0 2
 $BOOT1_FSTAB_LINE
 EOF
@@ -357,6 +387,8 @@ EOF
 # <device>                   <mountpoint>         <fs>  <options>                           <dump> <pass>
 /dev/disk/by-partlabel/root  /                    btrfs subvol=@,compress=zstd:1                 0 1
 /dev/disk/by-partlabel/root  /var/lib/postgresql   btrfs subvol=@postgres,compress=zstd:1         0 2
+/dev/disk/by-partlabel/root  /var/tmp             btrfs subvol=@var_tmp,compress=zstd:1,nodev,nosuid,noexec 0 2
+tmpfs                        /dev/shm             tmpfs defaults,nodev,nosuid,noexec          0 0
 /dev/disk/by-partlabel/xboot /boot                ext4  defaults                                 0 2
 $BOOT1_FSTAB_LINE
 EOF
@@ -458,6 +490,36 @@ fi
 
 # r[image.credentials.root-disabled]
 usermod -s /sbin/nologin root
+
+# ============================================================
+# Password quality and lockout
+# ============================================================
+# After the credentials above: the initial metal password is set through PAM,
+# and these rules (which also apply to root) would refuse it.
+# r[impl image.hardening.password-quality]
+# Fail the build rather than ship rules that a broken checker (no dictionary,
+# no module) would turn into a refusal of every password change.
+if ! echo 'orca-passage-story-8199' | pwscore > /dev/null; then
+    echo "ERROR: the password checker does not work; not installing password rules" >&2
+    exit 1
+fi
+for module in pam_pwquality pam_faillock pam_pwhistory; do
+    compgen -G "/usr/lib/*/security/$module.so" > /dev/null || {
+        echo "ERROR: $module.so is missing; not installing password rules" >&2
+        exit 1
+    }
+done
+# The main file rather than pwquality.conf.d: compliance scanners read only the
+# main file. Ubuntu ships it as comments only.
+install -m 644 /tmp/files/hardening/pwquality.conf /etc/security/pwquality.conf
+# r[impl image.hardening.lockout]
+# faillock.conf has no include directory, so the settings are appended.
+cat /tmp/files/hardening/50-bes-faillock.conf >> /etc/security/faillock.conf
+install -m 644 /tmp/files/hardening/pam-configs/bes-faillock \
+    /tmp/files/hardening/pam-configs/bes-faillock-notify \
+    /tmp/files/hardening/pam-configs/bes-pwhistory \
+    /usr/share/pam-configs/
+pam-auth-update --package --enable bes-faillock bes-faillock-notify bes-pwhistory
 
 # ============================================================
 # Cloud-init

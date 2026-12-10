@@ -13,6 +13,7 @@ use crate::disk;
 use crate::encryption;
 use crate::firstboot;
 use crate::hostname_template;
+use crate::password_policy::{self, PasswordPolicy};
 use crate::paths;
 use crate::plan;
 use crate::script;
@@ -107,6 +108,14 @@ impl RunContext {
 
         // r[impl installer.config.recovery-passphrase]
         install_config.validate_hard()?;
+
+        // r[impl installer.password-quality]
+        if install_config.password_hash.is_none()
+            && let Some(ref password) = install_config.password
+            && let Err(reason) = password_policy_for(&cli)(password)
+        {
+            bail!("the configured password is rejected by the password rules: {reason}");
+        }
 
         let config_warnings = install_config.validate();
         for w in &config_warnings {
@@ -502,6 +511,7 @@ impl RunContext {
             .build_info(build_info)
             .available_timezones(self.available_timezones)
             .verity_active(verity_active)
+            .password_policy(password_policy_for(&self.cli))
             .build();
 
         // r[impl installer.config.recovery-passphrase]
@@ -763,6 +773,14 @@ fn detect_arch() -> String {
     }
 }
 
+fn password_policy_for(cli: &Cli) -> PasswordPolicy {
+    if cli.skip_password_quality {
+        password_policy::accept_all
+    } else {
+        password_policy::check
+    }
+}
+
 #[cfg(test)]
 mod test {
     use std::path::PathBuf;
@@ -781,6 +799,7 @@ mod test {
             fake_tpm: false,
             no_reboot: false,
             start_screen: None,
+            skip_password_quality: false,
             check_paths: None,
             check_chroot_paths: None,
         }

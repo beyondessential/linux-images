@@ -50,7 +50,7 @@ status = "alternative"
 reason = """
 CIS accepts either removing rsync or keeping the rsync daemon from running.
 The rsync client is used for maintenance and data moves, so the package stays
-and the daemon is kept off instead (see service_rsyncd_disabled).
+and the daemon is masked instead (service_rsyncd_disabled, which passes).
 """
 
 # ------------------------------------------------------------------ deviations
@@ -141,53 +141,28 @@ compensating = "The host firewall denies incoming traffic by default."
 accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 
-# --------------------------------------------------------------------- planned
-
 [[entry]]
-title = "Password quality and lockout"
+title = "Password character classes"
 rules = [
-    "package_pam_pwquality_installed",
-    "accounts_password_pam_pwquality_enabled",
-    "accounts_passwords_pam_faillock_enabled",
-    "accounts_passwords_pam_faillock_deny",
-    "accounts_passwords_pam_faillock_unlock_time",
+    "accounts_password_pam_minclass",
+    "accounts_password_pam_dcredit",
+    "accounts_password_pam_ucredit",
+    "accounts_password_pam_lcredit",
+    "accounts_password_pam_ocredit",
 ]
-status = "planned"
-reason = "Password quality checks and lockout after repeated failures."
-tracking = "Image and installer: password quality and lockout."
-
-[[entry]]
-title = "Shell and sudo defaults"
-rules = [
-    "accounts_tmout",
-    "accounts_umask_etc_bashrc",
-    "accounts_umask_etc_login_defs",
-    "accounts_umask_etc_profile",
-    "sudo_custom_logfile",
-]
-status = "planned"
-reason = "Idle shell timeout, restrictive default umask, and a sudo log."
-tracking = "Image: shell and sudo defaults."
-
-[[entry]]
-title = "Temporary directory mounts"
-rules = [
-    "mount_option_tmp_noexec",
-    "mount_option_dev_shm_nodev",
-    "mount_option_dev_shm_noexec",
-    "mount_option_dev_shm_nosuid",
-]
-status = "planned"
+status = "deviation"
 reason = """
-/tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they
-still need noexec, and /dev/shm needs nodev and nosuid in its configuration.
-/var/tmp is to become a separate mount too.
+Passwords are not required to contain digits, upper and lower case letters and
+symbols. NIST SP 800-63B advises against composition rules: they push people
+towards predictable passwords such as "Password1!" and add little strength.
+Length and a dictionary check do the work instead.
 """
-tracking = "Image: temporary directory mounts."
+compensating = """
+At least 14 characters, a dictionary check, no more than 3 repeated or
+sequential characters, the last 24 passwords refused, lockout after 4 failures,
+all also enforced for root and checked by the installer.
+"""
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
 
-[[entry]]
-title = "rsync daemon"
-rules = ["service_rsyncd_disabled"]
-status = "planned"
-reason = "Keep the rsync daemon from ever starting (see package_rsync_removed)."
-tracking = "Image: mask the rsync daemon."
+# --------------------------------------------------------------------- planned

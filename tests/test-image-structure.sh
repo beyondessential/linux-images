@@ -278,10 +278,11 @@ mkdir -p "$MNT"
 mount "$BTRFS_DEV" "$MNT" -o compress=zstd:1
 ROOT_MOUNTED=1
 
-# r[verify image.btrfs.subvolumes]
+# r[verify image.btrfs.subvolumes+2]
 SUBVOLS="$(btrfs subvolume list "$MNT" 2>/dev/null | awk '{print $NF}')"
 if echo "$SUBVOLS" | grep -qx "@"; then pass "subvolume '@' exists"; else fail "subvolume '@' exists"; fi
 if echo "$SUBVOLS" | grep -qx "@postgres"; then pass "subvolume '@postgres' exists"; else fail "subvolume '@postgres' exists"; fi
+if echo "$SUBVOLS" | grep -qx "@var_tmp"; then pass "subvolume '@var_tmp' exists"; else fail "subvolume '@var_tmp' exists"; fi
 
 # r[verify image.btrfs.quotas]
 QUOTA_OUTPUT="$(btrfs qgroup show "$MNT" 2>/dev/null || true)"
@@ -768,6 +769,59 @@ for pkg in apparmor apparmor-utils; do
     check "$pkg is installed" bash -c 'chroot "$1" dpkg-query -W -f="\${Status}" "$2" | grep -qx "install ok installed"' _ "$MNT" "$pkg"
 done
 check "apparmor.service is enabled" test -L "$MNT/etc/systemd/system/sysinit.target.wants/apparmor.service"
+
+# r[verify image.hardening.session-defaults]
+check "session defaults set an idle timeout" grep -qxF "TMOUT=900" "$MNT/etc/profile.d/bes-session.sh"
+check "the idle timeout cannot be changed" grep -qxF "readonly TMOUT" "$MNT/etc/profile.d/bes-session.sh"
+check "login shells get umask 027" grep -qxF "umask 027" "$MNT/etc/profile.d/bes-session.sh"
+check "interactive shells get umask 027" grep -qxF "umask 027" "$MNT/etc/bash.bashrc"
+check "PAM sessions get umask 027" grep -qE "^UMASK[[:space:]]+027$" "$MNT/etc/login.defs"
+
+# r[verify image.hardening.sudo]
+check "sudo uses a pseudo-terminal" grep -qxF "Defaults use_pty" "$MNT/etc/sudoers.d/50-bes-sudo"
+check "sudo logs to /var/log/sudo.log" grep -qxF "Defaults logfile=/var/log/sudo.log" "$MNT/etc/sudoers.d/50-bes-sudo"
+check "sudo keeps umask 022" grep -qxF "Defaults umask=0022" "$MNT/etc/sudoers.d/50-bes-sudo"
+check "sudo's umask overrides the session's" grep -qxF "Defaults umask_override" "$MNT/etc/sudoers.d/50-bes-sudo"
+check "sudoers drop-in is mode 0440" test "$(stat -c %a "$MNT/etc/sudoers.d/50-bes-sudo")" = 440
+check "sudo configuration is valid" chroot "$MNT" visudo -c -q
+
+# r[verify image.hardening.rsync-daemon]
+check "rsync daemon is masked" test "$(readlink "$MNT/etc/systemd/system/rsync.service")" = /dev/null
+check "rsync client is installed" test -x "$MNT/usr/bin/rsync"
+
+# r[verify image.hardening.temp-mounts]
+check "fstab mounts /var/tmp from @var_tmp, nodev,nosuid,noexec" \
+    grep -qE '^\S+\s+/var/tmp\s+btrfs\s+subvol=@var_tmp,compress=zstd:1,nodev,nosuid,noexec\s' "$MNT/etc/fstab"
+check "fstab mounts /dev/shm nodev,nosuid,noexec" \
+    grep -qE '^tmpfs\s+/dev/shm\s+tmpfs\s+\S*nodev,nosuid,noexec\s' "$MNT/etc/fstab"
+check "tmp.mount adds noexec" \
+    grep -qE '^Options=.*\bnosuid\b.*\bnodev\b.*\bnoexec\b' "$MNT/etc/systemd/system/tmp.mount.d/50-bes-noexec.conf"
+check "tmp.mount is not masked" test ! -L "$MNT/etc/systemd/system/tmp.mount"
+
+# r[verify image.hardening.password-quality]
+PWQ="$MNT/etc/security/pwquality.conf"
+for setting in "minlen = 14" "dictcheck = 1" "maxrepeat = 3" "difok = 2" "enforce_for_root"; do
+    check "pwquality sets $setting" grep -qxF "$setting" "$PWQ"
+done
+check "pwquality sets no character class rule" bash -c '! grep -qE "^[[:space:]]*(minclass|[dulo]credit)[[:space:]]*=" "$1"' _ "$PWQ"
+check "cracklib dictionary exists" test -s "$MNT/var/cache/cracklib/cracklib_dict.pwd"
+check "pwquality is in the password stack" grep -qE '^password\s+requisite\s+pam_pwquality\.so' "$MNT/etc/pam.d/common-password"
+check "password history is in the password stack" grep -qE '^password\s+requisite\s+pam_pwhistory\.so .*remember=24' "$MNT/etc/pam.d/common-password"
+
+# r[verify image.hardening.lockout]
+check "faillock denies after 4 failures" grep -qxF "deny = 4" "$MNT/etc/security/faillock.conf"
+check "faillock unlocks after 900 seconds" grep -qxF "unlock_time = 900" "$MNT/etc/security/faillock.conf"
+check "faillock checks before authentication" grep -qE '^auth\s+requisite\s+pam_faillock\.so preauth' "$MNT/etc/pam.d/common-auth"
+check "faillock records failures" grep -qE '^auth\s+\[default=die\]\s+pam_faillock\.so authfail' "$MNT/etc/pam.d/common-auth"
+check "faillock is in the account stack" grep -qE '^account\s+required\s+pam_faillock\.so' "$MNT/etc/pam.d/common-account"
+
+# r[verify image.packages.security-updates]
+check "unattended-upgrades is installed" bash -c 'chroot "$1" dpkg-query -W -f="\${Status}" unattended-upgrades | grep -qx "install ok installed"' _ "$MNT"
+check "security updates are enabled" grep -qF 'APT::Periodic::Unattended-Upgrade "1";' "$MNT/etc/apt/apt.conf.d/20auto-upgrades"
+check "updates never reboot" grep -qF 'Unattended-Upgrade::Automatic-Reboot "false";' "$MNT/etc/apt/apt.conf.d/52-bes-unattended-upgrades"
+check "automatic upgrades take nothing from -updates, -proposed or -backports" \
+    bash -c '! chroot "$1" apt-config dump Unattended-Upgrade::Allowed-Origins | grep -qE -- "-(updates|proposed|backports)\";"' _ "$MNT"
+check "no restart exemptions ship with the image" bash -c '! grep -rlE "override_rc|blacklist_rc" "$1"/etc/needrestart/conf.d/50-bes-* 2>/dev/null' _ "$MNT"
 
 # r[verify image.credentials.no-root-ssh]
 check "SSH no-root config exists" test -f "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"

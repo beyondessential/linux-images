@@ -365,7 +365,7 @@ USB.
    disk-encryption = "keyfile"
    disk = "largest"
    hostname = "auto-test"
-   password = "testpass"
+   password = "orca-passage-story-8199"
    EOF
    ```
 
@@ -379,7 +379,7 @@ USB.
 
 5. After reboot, verify the installed system:
    - Hostname is `auto-test` (`hostnamectl`).
-   - Log in with password `testpass` (should not prompt for password
+   - Log in with password `orca-passage-story-8199` (should not prompt for password
      change).
    - Variant is `luks-keyfile` (`cat /etc/bes/image-variant`).
 
@@ -500,7 +500,7 @@ unit tests.
    disk-encryption = "keyfile"
    disk = "largest"
    hostname = "recovery-test"
-   password = "testpass"
+   password = "orca-passage-story-8199"
    recovery-passphrase = "this-is-a-test-passphrase-that-is-long-enough"
    save-recovery-keys = true
    EOF
@@ -562,7 +562,7 @@ with the correct format.
    disk-encryption = "keyfile"
    disk = "/dev/sdZZZ"
    hostname = "fail-test"
-   password = "testpass"
+   password = "orca-passage-story-8199"
    EOF
    ```
 

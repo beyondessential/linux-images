@@ -8,6 +8,7 @@ use crate::net::{
     self, CheckPhase, CheckResult, GithubKeysResult, NetConnectivityStatus, NetInterface,
     NetcheckResult,
 };
+use crate::password_policy::{self, PasswordPolicy};
 use crate::writer::{self, PartitionManifest};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -225,6 +226,9 @@ pub struct AppState {
     pub password_confirming: bool,
     pub password_mismatch: bool,
     pub password_empty: bool,
+    /// Why the typed password was rejected by the password quality rules.
+    pub password_weak: Option<String>,
+    pub password_policy: PasswordPolicy,
     /// Pre-hashed password from config file (takes precedence over plaintext).
     pub config_password_hash: Option<String>,
     /// Plaintext password from config file.
@@ -397,6 +401,7 @@ pub struct AppStateBuilder {
     build_info: String,
     available_timezones: Vec<String>,
     verity_active: bool,
+    password_policy: PasswordPolicy,
 }
 
 impl AppStateBuilder {
@@ -442,6 +447,11 @@ impl AppStateBuilder {
 
     pub fn verity_active(mut self, verity_active: bool) -> Self {
         self.verity_active = verity_active;
+        self
+    }
+
+    pub fn password_policy(mut self, password_policy: PasswordPolicy) -> Self {
+        self.password_policy = password_policy;
         self
     }
 
@@ -544,6 +554,8 @@ impl AppStateBuilder {
             password_confirming: false,
             password_mismatch: false,
             password_empty: false,
+            password_weak: None,
+            password_policy: self.password_policy,
             config_password_hash,
             config_password,
             config_has_password,
@@ -607,6 +619,13 @@ impl AppState {
             build_info: String::new(),
             available_timezones: Vec::new(),
             verity_active: false,
+            // Unit tests drive the Login screen with throwaway passwords and
+            // have no pwquality to ask; the tests about the policy set one.
+            password_policy: if cfg!(test) {
+                password_policy::accept_all
+            } else {
+                password_policy::check
+            },
         }
     }
 

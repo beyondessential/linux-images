@@ -1,0 +1,8 @@
+# sudo settings shipped in the BES image (r[image.hardening.sudo]).
+Defaults use_pty
+Defaults logfile=/var/log/sudo.log
+# Commands run through sudo (including the playbooks' become) keep Ubuntu's
+# usual umask, so files created as root stay readable by the services that
+# run as other users. Login shells keep 027 (r[image.hardening.session-defaults]).
+Defaults umask=0022
+Defaults umask_override

@@ -16,8 +16,8 @@ and why. Every other rule of the profile is expected to pass.
 | Status | Rules | Meaning |
 |---|---|---|
 | Alternative | 9 | CIS accepts another way, and the images meet the recommendation that way. |
-| Deviation | 10 | The images knowingly do not meet the rule, for the reason given. |
-| Planned | 15 | The images do not meet the rule yet, and are meant to. |
+| Deviation | 15 | The images knowingly do not meet the rule, for the reason given. |
+| Planned | 0 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
 [`compliance/tailoring.xml`](compliance/tailoring.xml); planned rules stay in, and
@@ -35,7 +35,7 @@ oscap xccdf eval --tailoring-file tailoring.xml \
 
 - CIS 2.1.13: Uninstall rsync Package (`package_rsync_removed`)
 
-CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is kept off instead (see service_rsyncd_disabled).
+CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is masked instead (service_rsyncd_disabled, which passes).
 
 ### Time synchronisation daemon
 
@@ -99,6 +99,20 @@ The login user has passwordless sudo. Asking for the login password again protec
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
+### Password character classes
+
+- CIS 5.3.3.2.3: Ensure PAM Enforces Password Requirements - Minimum Different Categories (`accounts_password_pam_minclass`)
+- CIS 5.3.3.2.3: Ensure PAM Enforces Password Requirements - Minimum Digit Characters (`accounts_password_pam_dcredit`)
+- CIS 5.3.3.2.3: Ensure PAM Enforces Password Requirements - Minimum Uppercase Characters (`accounts_password_pam_ucredit`)
+- CIS 5.3.3.2.3: Ensure PAM Enforces Password Requirements - Minimum Lowercase Characters (`accounts_password_pam_lcredit`)
+- CIS 5.3.3.2.3: Ensure PAM Enforces Password Requirements - Minimum Special Characters (`accounts_password_pam_ocredit`)
+
+Passwords are not required to contain digits, upper and lower case letters and symbols. NIST SP 800-63B advises against composition rules: they push people towards predictable passwords such as "Password1!" and add little strength. Length and a dictionary check do the work instead.
+
+**Compensating control:** At least 14 characters, a dictionary check, no more than 3 repeated or sequential characters, the last 24 passwords refused, lockout after 4 failures, all also enforced for root and checked by the installer.
+
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
+
 ### Password expiry
 
 - CIS 5.4.1.1: Set Password Maximum Age (`accounts_maximum_age_login_defs`)
@@ -120,48 +134,3 @@ AIDE file integrity checking is left to the endpoint security agent that each de
 **Compensating control:** The deployment's endpoint security agent.
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-06-30.
-
-## Planned
-
-### Temporary directory mounts
-
-- CIS 1.1.2.1.4: Add noexec Option to /tmp (`mount_option_tmp_noexec`)
-- CIS 1.1.2.2.2: Add nodev Option to /dev/shm (`mount_option_dev_shm_nodev`)
-- CIS 1.1.2.2.3: Add nosuid Option to /dev/shm (`mount_option_dev_shm_nosuid`)
-- CIS 1.1.2.2.4: Add noexec Option to /dev/shm (`mount_option_dev_shm_noexec`)
-
-/tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they still need noexec, and /dev/shm needs nodev and nosuid in its configuration. /var/tmp is to become a separate mount too.
-
-**Tracking:** Image: temporary directory mounts.
-
-### rsync daemon
-
-- CIS 2.1.13: Ensure rsyncd service is disabled (`service_rsyncd_disabled`)
-
-Keep the rsync daemon from ever starting (see package_rsync_removed).
-
-**Tracking:** Image: mask the rsync daemon.
-
-### Shell and sudo defaults
-
-- CIS 5.2.3: Ensure Sudo Logfile Exists - sudo logfile (`sudo_custom_logfile`)
-- CIS 5.4.3.2: Set Interactive Session Timeout (`accounts_tmout`)
-- CIS 5.4.3.3: Ensure the Default Bash Umask is Set Correctly (`accounts_umask_etc_bashrc`)
-- CIS 5.4.3.3: Ensure the Default Umask is Set Correctly in login.defs (`accounts_umask_etc_login_defs`)
-- CIS 5.4.3.3: Ensure the Default Umask is Set Correctly in /etc/profile (`accounts_umask_etc_profile`)
-
-Idle shell timeout, restrictive default umask, and a sudo log.
-
-**Tracking:** Image: shell and sudo defaults.
-
-### Password quality and lockout
-
-- CIS 5.3.1.3: Install pam_pwquality Package (`package_pam_pwquality_installed`)
-- CIS 5.3.2.2: Ensure pam_faillock module is enabled (`accounts_passwords_pam_faillock_enabled`)
-- CIS 5.3.2.3: Verify pam_pwquality module is activated (`accounts_password_pam_pwquality_enabled`)
-- CIS 5.3.3.1.1: Lock Accounts After Failed Password Attempts (`accounts_passwords_pam_faillock_deny`)
-- CIS 5.3.3.1.2: Set Lockout Time for Failed Password Attempts (`accounts_passwords_pam_faillock_unlock_time`)
-
-Password quality checks and lockout after repeated failures.
-
-**Tracking:** Image and installer: password quality and lockout.

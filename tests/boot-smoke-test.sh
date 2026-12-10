@@ -88,6 +88,34 @@ for param in lockdown=integrity apparmor=1 security=apparmor init_on_alloc=1 sla
   check "booted with $param" grep -qw -- "$param" /proc/cmdline
 done
 check "kernel lockdown is integrity" grep -qF "[integrity]" /sys/kernel/security/lockdown
+# r[verify image.hardening.session-defaults]
+# runuser, not su: on metal the ubuntu password is expired until first login,
+# and su's account check would stop at the forced change.
+check "login shell has TMOUT=900" test "$(runuser -l ubuntu -s /bin/bash -c 'echo $TMOUT')" = 900
+check "login shell has umask 0027" test "$(runuser -l ubuntu -s /bin/bash -c umask)" = 0027
+# r[verify image.hardening.sudo]
+check "commands run through sudo get umask 0022" test "$(bash -c 'umask 027; sudo -n sh -c umask')" = 0022
+check "sudo works and logs" bash -c 'sudo -n true && test -s /var/log/sudo.log'
+# r[verify image.hardening.rsync-daemon]
+check "rsync daemon is masked" test "$(systemctl is-enabled rsync.service 2>/dev/null)" = masked
+# r[verify image.hardening.temp-mounts]
+for dir in /tmp /var/tmp /dev/shm; do
+  check "$dir is a separate mount" findmnt -n "$dir"
+  for opt in nodev nosuid noexec; do
+    check "$dir is mounted $opt" bash -c 'findmnt -n -o OPTIONS "$1" | tr , "\n" | grep -qx "$2"' _ "$dir" "$opt"
+  done
+  check "$dir is world-writable with the sticky bit" test "$(stat -c %a "$dir")" = 1777
+done
+check "/var/tmp is on disk" test "$(findmnt -n -o FSTYPE /var/tmp)" = btrfs
+# r[verify image.hardening.password-quality]
+check "a strong password passes the rules" bash -c 'echo orca-passage-story-8199 | pwscore'
+check "a short password fails the rules" bash -c '! echo shortpw | pwscore'
+check "a dictionary password fails the rules" bash -c '! echo password1234567 | pwscore'
+# r[verify image.hardening.lockout]
+check "faillock is active for the ubuntu user" faillock --user ubuntu
+# r[verify image.packages.security-updates]
+check "automatic upgrades are scheduled" systemctl is-enabled apt-daily-upgrade.timer
+check "automatic upgrades are on" bash -c 'apt-config dump APT::Periodic::Unattended-Upgrade | grep -q "\"1\""'
 # r[verify image.hardening.apparmor]
 check "AppArmor is enabled" aa-enabled --quiet
 check "AppArmor has profiles loaded" bash -c 'aa-status --profiled 2>/dev/null | grep -qv "^0$"'

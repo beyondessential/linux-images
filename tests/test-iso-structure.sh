@@ -337,6 +337,12 @@ if [ -f "$ISO_MNT/live/filesystem.squashfs" ]; then
     check "ip command exists (iproute2)" test -x "$SQFS_MNT/usr/sbin/ip" -o -x "$SQFS_MNT/sbin/ip" -o -x "$SQFS_MNT/usr/bin/ip" -o -x "$SQFS_MNT/bin/ip"
     check "ping command exists (iputils-ping)" test -x "$SQFS_MNT/usr/bin/ping" -o -x "$SQFS_MNT/bin/ping"
 
+    # r[verify iso.password-quality]
+    check "pwscore exists" test -x "$SQFS_MNT/usr/bin/pwscore"
+    check "cracklib dictionary exists" test -s "$SQFS_MNT/var/cache/cracklib/cracklib_dict.pwd"
+    check "live system has the image's password rules" \
+        cmp -s "$SQFS_MNT/etc/security/pwquality.conf" "$(dirname "$0")/../image/files/hardening/pwquality.conf"
+
     # r[verify iso.blacklist-drm]
     check "GPU blacklist exists" test -f "$SQFS_MNT/etc/modprobe.d/blacklist-gpu.conf"
     check "blacklist blocks vmwgfx" grep -q 'install vmwgfx /bin/false' "$SQFS_MNT/etc/modprobe.d/blacklist-gpu.conf"

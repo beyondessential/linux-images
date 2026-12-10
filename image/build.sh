@@ -124,6 +124,7 @@ cleanup() {
     umount "$MNT/boot/firmware"     2>/dev/null
     umount "$MNT/boot/efi"          2>/dev/null
     umount "$MNT/boot"              2>/dev/null
+    umount "$MNT/var/tmp"           2>/dev/null
     umount "$MNT/var/lib/postgresql" 2>/dev/null
     umount "$MNT"                   2>/dev/null
 
@@ -254,7 +255,7 @@ mkfs.btrfs --quiet \
     --features block-group-tree,squota \
     "$BTRFS_DEV"
 
-# r[image.btrfs.subvolumes]: Create @ and @postgres subvolumes.
+# r[impl image.btrfs.subvolumes+2]: Create @, @postgres and @var_tmp subvolumes.
 # r[image.btrfs.quotas]: Enable simple quotas.
 echo "==> Creating BTRFS subvolumes..."
 mkdir -p "$MNT"
@@ -262,6 +263,7 @@ mount "$BTRFS_DEV" "$MNT" -o compress=zstd:1
 btrfs quota enable --simple "$MNT"
 btrfs subvolume create "$MNT/@"
 btrfs subvolume create "$MNT/@postgres"
+btrfs subvolume create "$MNT/@var_tmp"
 umount "$MNT"
 
 # ============================================================
@@ -274,6 +276,12 @@ mount "$BTRFS_DEV" "$MNT" -o subvol=@,compress=zstd:1
 
 mkdir -p "$MNT/var/lib/postgresql"
 mount "$BTRFS_DEV" "$MNT/var/lib/postgresql" -o subvol=@postgres,compress=zstd:1
+
+# Mounted without noexec during the build, so package scripts that run from
+# /var/tmp still work; the shipped fstab adds it.
+mkdir -p "$MNT/var/tmp"
+mount "$BTRFS_DEV" "$MNT/var/tmp" -o subvol=@var_tmp,compress=zstd:1
+chmod 1777 "$MNT/var/tmp"
 
 mkdir -p "$MNT/boot"
 mount "$BOOT_PART" "$MNT/boot"
@@ -424,6 +432,7 @@ else
     umount "$MNT/boot/efi"
 fi
 umount "$MNT/boot"
+umount "$MNT/var/tmp"
 umount "$MNT/var/lib/postgresql"
 umount "$MNT"
 

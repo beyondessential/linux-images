@@ -50,8 +50,20 @@ PACKAGES=(
     # configure.sh.
     needrestart
 
+    # r[impl image.packages.security-updates]
+    # Not in minbase; the server task would have pulled it in.
+    unattended-upgrades
+
     # APT key management
     gnupg
+
+    # r[impl image.hardening.password-quality]
+    # cracklib-runtime builds the dictionary that pwquality's dictionary check
+    # reads. It is only a Recommends, and without it every password fails.
+    libpam-pwquality
+    cracklib-runtime
+    # pwscore, to check a password against the rules before setting it
+    libpwquality-tools
 
     # r[impl image.hardening.apparmor]
     # minbase leaves AppArmor out; the server task would have pulled it in.

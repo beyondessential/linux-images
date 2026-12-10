@@ -40,9 +40,10 @@ The root partition (or the LUKS volume on top of it, for the encrypted
 variant) must be formatted as BTRFS with the label `ROOT`, the xxhash
 checksum algorithm, and the `block-group-tree` and `squota` features enabled.
 
-r[image.btrfs.subvolumes]
-The BTRFS filesystem must contain two subvolumes: `@` mounted at `/`, and
-`@postgres` mounted at `/var/lib/postgresql`.
+r[image.btrfs.subvolumes+2]
+The BTRFS filesystem must contain three subvolumes: `@` mounted at `/`,
+`@postgres` mounted at `/var/lib/postgresql`, and `@var_tmp` mounted at
+`/var/tmp`.
 
 r[image.btrfs.compression]
 All BTRFS mounts must use transparent zstd compression at level 1 via the
@@ -159,6 +160,17 @@ bestool version >=1.4.0 must be pre-installed.
 r[image.packages.upki]
 upki must be pre-installed from the bes-tools repo, with its periodic refresh
 of certificate revocation data enabled.
+
+r[image.packages.security-updates]
+The image must install updates from the distribution's security pocket
+automatically, once a day, and nothing else automatically. It must never
+reboot on its own to complete an update; a service is restarted after an
+update as `r[image.packages.service-restart+2]` requires. Packages that are
+held stay at their version.
+
+> The image carries no exemption from the restart: exemptions belong to the
+> workloads, which are installed after the image (by the infrastructure
+> playbooks, or by a package that ships its own exemption).
 
 r[image.packages.chrony]
 Chrony must be installed and enabled as the system time synchronization
@@ -440,6 +452,46 @@ configuration keeps them.
 r[image.hardening.apparmor]
 AppArmor and its utilities must be installed, and the profiles that installed
 packages ship must be loaded at boot.
+
+r[image.hardening.session-defaults]
+Interactive shells must be logged out after 900 seconds idle at the prompt,
+and a session must not be able to lengthen or remove that timeout. Login
+sessions and interactive shells must start with a umask of `027`, so that new
+files are not readable by other users.
+
+r[image.hardening.sudo]
+sudo must run commands in a pseudo-terminal and must log every use to
+`/var/log/sudo.log`. Commands run through sudo must start with a umask of
+`022`, whatever the umask of the session that runs sudo, so that files created
+as root stay readable by services that run as other users. The image's sudo
+configuration must be valid.
+
+r[image.hardening.rsync-daemon]
+The rsync daemon must be masked, so that it cannot be started even if a
+configuration for it is added. The rsync client stays installed.
+
+r[image.hardening.temp-mounts]
+`/tmp`, `/var/tmp` and `/dev/shm` must each be a separate mount, mounted
+`nodev`, `nosuid` and `noexec`. `/tmp` and `/dev/shm` are memory-backed and
+emptied at boot; `/var/tmp` is on disk and keeps its contents across reboots.
+Each must be writable by every user, with the sticky bit set.
+
+r[image.hardening.password-quality]
+A password set for any account, root included, must be rejected unless it
+has at least 14 characters, is not based on a dictionary word, repeats no
+character more than 3 times in a row, and, when it replaces a password,
+differs from it in at least 2 characters and from each of the previous 24.
+The rules must not require particular classes of character. The rules must
+be in `/etc/security/pwquality.conf`, the file that the
+installer checks against and that the managed-server baseline writes.
+
+> Character class requirements are left out on NIST SP 800-63B's advice:
+> they push people towards predictable passwords and add little strength.
+
+r[image.hardening.lockout]
+After 4 consecutive failed password authentications, an account must be
+refused for 900 seconds. Authentication that does not use the account's
+password, such as SSH keys, must not count towards the limit.
 
 ## Firewall
 
