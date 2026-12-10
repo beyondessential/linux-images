@@ -162,8 +162,9 @@ upki must be pre-installed from the bes-tools repo, with its periodic refresh
 of certificate revocation data enabled.
 
 r[image.packages.sources]
-The image must fetch Ubuntu packages over HTTPS from Ubuntu's archive, and
-must keep those sources on a cloud rather than take the cloud's mirror. APT
+The image must fetch Ubuntu packages over HTTPS only. On EC2 it must use the
+region's Ubuntu mirror, and elsewhere Ubuntu's own archive. Security updates
+must come from Ubuntu's security archive. APT
 must refuse a repository that is unsigned or weakly signed, or that loses its
 signature, and must check the dates of its Release files.
 

@@ -636,12 +636,10 @@ cat > /etc/cloud/cloud.cfg.d/90-bes-ssh-keys.cfg << 'EOF'
 ssh_genkeytypes: []
 EOF
 
-# r[impl image.packages.sources]: keep the image's HTTPS sources, rather than
-# the plain-HTTP regional mirror cloud-init would otherwise put in on a cloud.
-cat > /etc/cloud/cloud.cfg.d/90-bes-apt-sources.cfg << 'EOF'
-apt:
-  preserve_sources_list: true
-EOF
+# r[impl image.packages.sources]: cloud-init rewrites the sources at first boot,
+# from HTTPS mirrors only: the EC2 regional mirror on EC2, Ubuntu's own archive
+# everywhere else.
+install -m 644 /tmp/files/cloud-init/90-bes-apt-sources.cfg /etc/cloud/cloud.cfg.d/90-bes-apt-sources.cfg
 
 # Allow the default user to sudo without password (cloud-init default)
 cat > /etc/sudoers.d/90-cloud-init-users << 'EOF'

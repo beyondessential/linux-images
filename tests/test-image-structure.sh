@@ -868,7 +868,8 @@ check "martian packets are logged" grep -qx "net.ipv4.conf.all.log_martians = 1"
 
 # r[verify image.packages.sources]
 check "Ubuntu sources use HTTPS" bash -c '! grep -E "^URIs:" "$1" | grep -qv "https://"' _ "$MNT/etc/apt/sources.list.d/ubuntu.sources"
-check "cloud-init keeps the image's sources" grep -qx "  preserve_sources_list: true" "$MNT/etc/cloud/cloud.cfg.d/90-bes-apt-sources.cfg"
+check "cloud-init picks only HTTPS mirrors" bash -c 'grep -qE "^[[:space:]]+(primary|security|-)[: ]+https://" "$1" && ! grep -q "http://" "$1"' _ "$MNT/etc/cloud/cloud.cfg.d/90-bes-apt-sources.cfg"
+check "cloud-init falls back to Ubuntu's HTTPS archive" grep -q "primary: https://archive.ubuntu.com/ubuntu" "$MNT/etc/cloud/cloud.cfg.d/90-bes-apt-sources.cfg"
 check "APT refuses insecure repositories" bash -c 'chroot "$1" apt-config dump Acquire::AllowInsecureRepositories | grep -q "\"0\""' _ "$MNT"
 check "APT checks Release dates" grep -qx 'Acquire::Check-Date "true";' "$MNT/etc/apt/apt.conf.d/60-bes-apt-strict"
 # r[verify image.packages.security-updates]
