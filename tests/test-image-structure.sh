@@ -822,6 +822,7 @@ check "SSH offers only SHA-2 MACs" bash -c '! grep "^MACs" "$1" | grep -qiE "sha
 check "SSH configuration is root-only" bash -c '[ "$(stat -c %a "$1/etc/ssh/sshd_config")" = 600 ] && ! find "$1/etc/ssh/sshd_config.d" -name "*.conf" ! -perm 600 | grep -q .' _ "$MNT"
 check "SSH configuration parses with the hardening settings" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -qx "maxauthtries 4"' _ "$MNT"
 check "SSH logins are limited to ssh-users" bash -c 'grep -qx "AllowGroups ssh-users" "$1/etc/ssh/sshd_config.d/10-bes-hardening.conf" && chroot "$1" id -nG ubuntu | grep -qw ssh-users' _ "$MNT"
+check "SSH forwards nothing" grep -qx "DisableForwarding yes" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
 check "SSH refuses short RSA keys" grep -qx "RequiredRSASize 3072" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
 check "SSH refuses P-256 and P-521 keys" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -E "^(pubkeyacceptedalgorithms|hostkeyalgorithms) " > "$2" && [ "$(wc -l < "$2")" = 2 ] && ! grep -qE "nistp256|nistp521" "$2"' _ "$MNT" "$(mktemp)"
 check "cloud-init makes no host keys" grep -qx "ssh_genkeytypes: \[\]" "$MNT/etc/cloud/cloud.cfg.d/90-bes-ssh-keys.cfg"

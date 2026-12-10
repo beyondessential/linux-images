@@ -495,7 +495,8 @@ password, such as SSH keys, must not count towards the limit.
 
 r[image.hardening.ssh]
 The SSH server must refuse host-based and `.rhosts` authentication, empty
-passwords and environment variables passed by the client. It must log at the
+passwords and environment variables passed by the client, and must forward
+nothing: no TCP ports, agent, X11 or sockets. It must log at the
 INFO level; give a client 60 seconds to authenticate; allow 4 authentication
 attempts per connection, 10 sessions per connection and at most 10
 unauthenticated connections before it starts refusing them (refusing them all
