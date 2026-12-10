@@ -1,6 +1,7 @@
 [Unit]
 Description=Generate SSH host keys
 ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
+After=cloud-init.service
 Before=ssh.service
 
 [Service]
