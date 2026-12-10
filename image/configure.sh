@@ -239,8 +239,13 @@ EOF
 # login prompt is rendered, so this needs no script or systemd unit to
 # stay current — the banner reflects whatever addresses are configured
 # at the moment of display.
+#
+# r[impl image.hardening.banners]: the notice first, and no \S, which would
+# name the operating system and its version.
 cat > /etc/issue << 'EOF'
-\S \n \l
+Authorised users only. All activity may be monitored and reported.
+
+\n \l
 
 IPv4: \4
 IPv6: \6
@@ -521,7 +526,7 @@ sed -i 's/[[:space:]]nullok\b//' /usr/share/pam-configs/unix /etc/pam.d/common-a
 
 # r[impl image.hardening.banners]: the login banners name no operating system
 # or version, and the message of the day comes from named files only.
-install -m 644 /tmp/files/hardening/issue /etc/issue
+# /etc/issue is written with the network addresses (r[image.base.login-banner]).
 install -m 644 /tmp/files/hardening/issue /etc/issue.net
 # The dynamic message of the day keeps its other parts, but not the header
 # that names the release.

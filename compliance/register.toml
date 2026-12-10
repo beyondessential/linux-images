@@ -76,18 +76,6 @@ accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 
 [[entry]]
-title = "SSH warning banner"
-rules = ["sshd_enable_warning_banner_net"]
-status = "deviation"
-reason = """
-A pre-login warning banner is a legal notice, not a technical control, and
-does not deter an attacker who can already reach the SSH port.
-"""
-compensating = "None needed."
-accepted_by = "Félix Saparelli"
-review_by = 2027-12-31
-
-[[entry]]
 title = "Passwordless sudo"
 rules = ["sudo_require_reauthentication"]
 status = "deviation"

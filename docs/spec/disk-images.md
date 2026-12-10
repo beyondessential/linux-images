@@ -538,6 +538,7 @@ core dumps.
 r[image.hardening.banners]
 The local and remote login banners must say that use is for authorised users
 and may be monitored, and must not name the operating system or its version.
+SSH must show the remote banner before authentication.
 Every message-of-the-day file that PAM shows must be named explicitly.
 
 r[image.hardening.su]

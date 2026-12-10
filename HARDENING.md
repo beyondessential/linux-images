@@ -17,7 +17,7 @@ and why. Every other rule of the profile is expected to pass.
 | Status | Rules | Meaning |
 |---|---|---|
 | Alternative | 7 | CIS accepts another way, and the images meet the recommendation that way. |
-| Deviation | 26 | The images knowingly do not meet the rule, for the reason given. |
+| Deviation | 25 | The images knowingly do not meet the rule, for the reason given. |
 | Planned | 0 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
@@ -120,16 +120,6 @@ Reverse path filtering is loose (2) rather than strict (1): strict filtering dro
 The firewall denies incoming traffic by default but allows outgoing and routed traffic. Servers reach package, sync and time services out of the building, and containers and Tailscale need routed traffic; per-destination outbound rules would break whenever a service moves.
 
 **Compensating control:** Incoming traffic is denied by default; the endpoint security agent.
-
-**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
-
-### SSH warning banner
-
-- CIS 5.1.6: Enable SSH Warning Banner (`sshd_enable_warning_banner_net`)
-
-A pre-login warning banner is a legal notice, not a technical control, and does not deter an attacker who can already reach the SSH port.
-
-**Compensating control:** None needed.
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 

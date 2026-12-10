@@ -14,7 +14,6 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_journald_forward_to_syslog" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_maximum_age_login_defs" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_account_disable_post_pw_expiration" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_enable_warning_banner_net" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sudo_require_reauthentication" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_grub2_password" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_aide_installed" selected="false" />
@@ -65,9 +64,6 @@
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_account_disable_post_pw_expiration">
       <xccdf:remark>deviation: Passwords are not forced to expire. NIST SP 800-63B advises against periodic password changes, which lead people to weaker, predictable passwords. A password is changed when there is a reason to believe it is compromised.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sshd_enable_warning_banner_net">
-      <xccdf:remark>deviation: A pre-login warning banner is a legal notice, not a technical control, and does not deter an attacker who can already reach the SSH port.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sudo_require_reauthentication">
       <xccdf:remark>deviation: The login user has passwordless sudo. Asking for the login password again protects nothing when that password is the secret an attacker has, and the intended access paths (SSH keys, Tailscale SSH) authenticate the person without a password.</xccdf:remark>
