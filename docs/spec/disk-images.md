@@ -161,6 +161,17 @@ r[image.packages.upki]
 upki must be pre-installed from the bes-tools repo, with its periodic refresh
 of certificate revocation data enabled.
 
+r[image.packages.security-updates]
+The image must install updates from the distribution's security pocket
+automatically, once a day, and nothing else automatically. It must never
+reboot on its own to complete an update; a service is restarted after an
+update as `r[image.packages.service-restart+2]` requires. Packages that are
+held stay at their version.
+
+> The image carries no exemption from the restart: exemptions belong to the
+> workloads, which are installed after the image (by the infrastructure
+> playbooks, or by a package that ships its own exemption).
+
 r[image.packages.chrony]
 Chrony must be installed and enabled as the system time synchronization
 daemon. No other time synchronization daemon (in particular,
