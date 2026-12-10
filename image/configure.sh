@@ -493,6 +493,18 @@ usermod -s /sbin/nologin root
 # After the credentials above: the initial metal password is set through PAM,
 # and these rules (which also apply to root) would refuse it.
 # r[impl image.hardening.password-quality]
+# Fail the build rather than ship rules that a broken checker (no dictionary,
+# no module) would turn into a refusal of every password change.
+if ! echo 'orca-passage-story-8199' | pwscore > /dev/null; then
+    echo "ERROR: the password checker does not work; not installing password rules" >&2
+    exit 1
+fi
+for module in pam_pwquality pam_faillock pam_pwhistory; do
+    compgen -G "/usr/lib/*/security/$module.so" > /dev/null || {
+        echo "ERROR: $module.so is missing; not installing password rules" >&2
+        exit 1
+    }
+done
 # The main file rather than pwquality.conf.d: compliance scanners read only the
 # main file. Ubuntu ships it as comments only.
 install -m 644 /tmp/files/hardening/pwquality.conf /etc/security/pwquality.conf
