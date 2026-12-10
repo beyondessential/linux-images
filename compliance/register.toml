@@ -172,14 +172,17 @@ tracking = "Image: shell and sudo defaults."
 [[entry]]
 title = "Temporary directory mounts"
 rules = [
-    "partition_for_tmp",
-    "partition_for_dev_shm",
+    "mount_option_tmp_noexec",
     "mount_option_dev_shm_nodev",
     "mount_option_dev_shm_noexec",
     "mount_option_dev_shm_nosuid",
 ]
 status = "planned"
-reason = "Separate /tmp, /var/tmp and /dev/shm mounts with nodev, nosuid and noexec."
+reason = """
+/tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they
+still need noexec, and /dev/shm needs nodev and nosuid in its configuration.
+/var/tmp is to become a separate mount too.
+"""
 tracking = "Image: temporary directory mounts."
 
 [[entry]]
@@ -192,11 +195,6 @@ rules = [
     "kernel_module_jffs2_disabled",
     "sysctl_fs_suid_dumpable",
     "sysctl_kernel_randomize_va_space",
-    "sysctl_kernel_yama_ptrace_scope",
-    "sysctl_net_ipv4_conf_all_accept_redirects",
-    "sysctl_net_ipv4_conf_default_accept_redirects",
-    "sysctl_net_ipv6_conf_all_accept_redirects",
-    "sysctl_net_ipv6_conf_default_accept_redirects",
     "sysctl_net_ipv4_conf_all_secure_redirects",
     "sysctl_net_ipv4_conf_default_secure_redirects",
     "sysctl_net_ipv4_conf_all_send_redirects",

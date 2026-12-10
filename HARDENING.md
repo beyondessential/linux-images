@@ -17,7 +17,7 @@ and why. Every other rule of the profile is expected to pass.
 |---|---|---|
 | Alternative | 9 | CIS accepts another way, and the images meet the recommendation that way. |
 | Deviation | 10 | The images knowingly do not meet the rule, for the reason given. |
-| Planned | 40 | The images do not meet the rule yet, and are meant to. |
+| Planned | 34 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
 [`compliance/tailoring.xml`](compliance/tailoring.xml); planned rules stay in, and
@@ -131,14 +131,9 @@ AIDE file integrity checking is left to the endpoint security agent that each de
 - CIS 1.1.1.4: Disable Mounting of hfsplus (`kernel_module_hfsplus_disabled`)
 - CIS 1.1.1.5: Disable Mounting of jffs2 (`kernel_module_jffs2_disabled`)
 - CIS 1.5.1: Enable Randomized Layout of Virtual Address Space (`sysctl_kernel_randomize_va_space`)
-- CIS 1.5.2: Restrict usage of ptrace to descendant processes (`sysctl_kernel_yama_ptrace_scope`)
 - CIS 1.5.3: Disable Core Dumps for SUID programs (`sysctl_fs_suid_dumpable`)
 - CIS 3.3.2: Disable Kernel Parameter for Sending ICMP Redirects on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_send_redirects`)
 - CIS 3.3.2: Disable Kernel Parameter for Sending ICMP Redirects on all IPv4 Interfaces by Default (`sysctl_net_ipv4_conf_default_send_redirects`)
-- CIS 3.3.5: Disable Accepting ICMP Redirects for All IPv4 Interfaces (`sysctl_net_ipv4_conf_all_accept_redirects`)
-- CIS 3.3.5: Disable Kernel Parameter for Accepting ICMP Redirects by Default on IPv4 Interfaces (`sysctl_net_ipv4_conf_default_accept_redirects`)
-- CIS 3.3.5: Disable Accepting ICMP Redirects for All IPv6 Interfaces (`sysctl_net_ipv6_conf_all_accept_redirects`)
-- CIS 3.3.5: Disable Kernel Parameter for Accepting ICMP Redirects by Default on IPv6 Interfaces (`sysctl_net_ipv6_conf_default_accept_redirects`)
 - CIS 3.3.6: Disable Kernel Parameter for Accepting Secure ICMP Redirects on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_secure_redirects`)
 - CIS 3.3.6: Configure Kernel Parameter for Accepting Secure Redirects By Default (`sysctl_net_ipv4_conf_default_secure_redirects`)
 - CIS 3.3.8: Disable Kernel Parameter for Accepting Source-Routed Packets on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_accept_source_route`)
@@ -153,13 +148,12 @@ The kernel module block list and kernel parameters that the Ansible baseline alr
 
 ### Temporary directory mounts
 
-- CIS 1.1.2.1.1: Ensure /tmp Located On Separate Partition (`partition_for_tmp`)
-- CIS 1.1.2.2.1: Ensure /dev/shm is configured (`partition_for_dev_shm`)
+- CIS 1.1.2.1.4: Add noexec Option to /tmp (`mount_option_tmp_noexec`)
 - CIS 1.1.2.2.2: Add nodev Option to /dev/shm (`mount_option_dev_shm_nodev`)
 - CIS 1.1.2.2.3: Add nosuid Option to /dev/shm (`mount_option_dev_shm_nosuid`)
 - CIS 1.1.2.2.4: Add noexec Option to /dev/shm (`mount_option_dev_shm_noexec`)
 
-Separate /tmp, /var/tmp and /dev/shm mounts with nodev, nosuid and noexec.
+/tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they still need noexec, and /dev/shm needs nodev and nosuid in its configuration. /var/tmp is to become a separate mount too.
 
 **Tracking:** Image: temporary directory mounts.
 
