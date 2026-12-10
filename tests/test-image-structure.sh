@@ -765,6 +765,23 @@ for pkg in apparmor apparmor-utils; do
 done
 check "apparmor.service is enabled" test -L "$MNT/etc/systemd/system/sysinit.target.wants/apparmor.service"
 
+# r[verify image.hardening.session-defaults]
+check "session defaults set an idle timeout" grep -qxF "TMOUT=900" "$MNT/etc/profile.d/bes-session.sh"
+check "the idle timeout cannot be changed" grep -qxF "readonly TMOUT" "$MNT/etc/profile.d/bes-session.sh"
+check "login shells get umask 027" grep -qxF "umask 027" "$MNT/etc/profile.d/bes-session.sh"
+check "interactive shells get umask 027" grep -qxF "umask 027" "$MNT/etc/bash.bashrc"
+check "PAM sessions get umask 027" grep -qE "^UMASK[[:space:]]+027$" "$MNT/etc/login.defs"
+
+# r[verify image.hardening.sudo]
+check "sudo uses a pseudo-terminal" grep -qxF "Defaults use_pty" "$MNT/etc/sudoers.d/50-bes-sudo"
+check "sudo logs to /var/log/sudo.log" grep -qxF "Defaults logfile=/var/log/sudo.log" "$MNT/etc/sudoers.d/50-bes-sudo"
+check "sudoers drop-in is mode 0440" test "$(stat -c %a "$MNT/etc/sudoers.d/50-bes-sudo")" = 440
+check "sudo configuration is valid" chroot "$MNT" visudo -c -q
+
+# r[verify image.hardening.rsync-daemon]
+check "rsync daemon is masked" test "$(readlink "$MNT/etc/systemd/system/rsync.service")" = /dev/null
+check "rsync client is installed" test -x "$MNT/usr/bin/rsync"
+
 # r[verify image.credentials.no-root-ssh]
 check "SSH no-root config exists" test -f "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"
 check "SSH no-root config correct" grep -q "PermitRootLogin no" "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"

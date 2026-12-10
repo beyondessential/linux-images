@@ -49,7 +49,7 @@
       <xccdf:remark>alternative: CIS asks for exactly one time synchronisation daemon and accepts chrony or systemd-timesyncd. The images use chrony, the Ubuntu default since 26.04, and mask systemd-timesyncd.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_rsync_removed">
-      <xccdf:remark>alternative: CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is kept off instead (see service_rsyncd_disabled).</xccdf:remark>
+      <xccdf:remark>alternative: CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is masked instead (service_rsyncd_disabled, which passes).</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_maximum_age_login_defs">
       <xccdf:remark>deviation: Passwords are not forced to expire. NIST SP 800-63B advises against periodic password changes, which lead people to weaker, predictable passwords. A password is changed when there is a reason to believe it is compromised.</xccdf:remark>

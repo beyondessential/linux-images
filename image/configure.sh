@@ -188,6 +188,24 @@ install -m 644 /tmp/files/dracut/06-bes-hardening.conf /etc/dracut.conf.d/06-bes
 # r[impl image.hardening.apparmor]
 systemctl enable apparmor.service
 
+# r[impl image.hardening.session-defaults]
+install -m 644 /tmp/files/hardening/bes-session.sh /etc/profile.d/bes-session.sh
+# Non-login interactive shells skip /etc/profile.d, and login.defs covers every
+# PAM session (pam_umask), including non-interactive ones.
+echo 'umask 027' >> /etc/bash.bashrc
+if grep -q '^UMASK[[:space:]]' /etc/login.defs; then
+    sed -i 's/^UMASK[[:space:]].*/UMASK\t\t027/' /etc/login.defs
+else
+    printf 'UMASK\t\t027\n' >> /etc/login.defs
+fi
+
+# r[impl image.hardening.sudo]
+install -m 440 /tmp/files/hardening/50-bes-sudo /etc/sudoers.d/50-bes-sudo
+visudo -c
+
+# r[impl image.hardening.rsync-daemon]
+systemctl mask rsync.service
+
 # ============================================================
 # Console font
 # ============================================================

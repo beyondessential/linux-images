@@ -50,7 +50,7 @@ status = "alternative"
 reason = """
 CIS accepts either removing rsync or keeping the rsync daemon from running.
 The rsync client is used for maintenance and data moves, so the package stays
-and the daemon is kept off instead (see service_rsyncd_disabled).
+and the daemon is masked instead (service_rsyncd_disabled, which passes).
 """
 
 # ------------------------------------------------------------------ deviations
@@ -157,19 +157,6 @@ reason = "Password quality checks and lockout after repeated failures."
 tracking = "Image and installer: password quality and lockout."
 
 [[entry]]
-title = "Shell and sudo defaults"
-rules = [
-    "accounts_tmout",
-    "accounts_umask_etc_bashrc",
-    "accounts_umask_etc_login_defs",
-    "accounts_umask_etc_profile",
-    "sudo_custom_logfile",
-]
-status = "planned"
-reason = "Idle shell timeout, restrictive default umask, and a sudo log."
-tracking = "Image: shell and sudo defaults."
-
-[[entry]]
 title = "Temporary directory mounts"
 rules = [
     "mount_option_tmp_noexec",
@@ -184,10 +171,3 @@ still need noexec, and /dev/shm needs nodev and nosuid in its configuration.
 /var/tmp is to become a separate mount too.
 """
 tracking = "Image: temporary directory mounts."
-
-[[entry]]
-title = "rsync daemon"
-rules = ["service_rsyncd_disabled"]
-status = "planned"
-reason = "Keep the rsync daemon from ever starting (see package_rsync_removed)."
-tracking = "Image: mask the rsync daemon."

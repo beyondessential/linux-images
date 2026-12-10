@@ -17,7 +17,7 @@ and why. Every other rule of the profile is expected to pass.
 |---|---|---|
 | Alternative | 9 | CIS accepts another way, and the images meet the recommendation that way. |
 | Deviation | 10 | The images knowingly do not meet the rule, for the reason given. |
-| Planned | 15 | The images do not meet the rule yet, and are meant to. |
+| Planned | 9 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
 [`compliance/tailoring.xml`](compliance/tailoring.xml); planned rules stay in, and
@@ -35,7 +35,7 @@ oscap xccdf eval --tailoring-file tailoring.xml \
 
 - CIS 2.1.13: Uninstall rsync Package (`package_rsync_removed`)
 
-CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is kept off instead (see service_rsyncd_disabled).
+CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is masked instead (service_rsyncd_disabled, which passes).
 
 ### Time synchronisation daemon
 
@@ -133,26 +133,6 @@ AIDE file integrity checking is left to the endpoint security agent that each de
 /tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they still need noexec, and /dev/shm needs nodev and nosuid in its configuration. /var/tmp is to become a separate mount too.
 
 **Tracking:** Image: temporary directory mounts.
-
-### rsync daemon
-
-- CIS 2.1.13: Ensure rsyncd service is disabled (`service_rsyncd_disabled`)
-
-Keep the rsync daemon from ever starting (see package_rsync_removed).
-
-**Tracking:** Image: mask the rsync daemon.
-
-### Shell and sudo defaults
-
-- CIS 5.2.3: Ensure Sudo Logfile Exists - sudo logfile (`sudo_custom_logfile`)
-- CIS 5.4.3.2: Set Interactive Session Timeout (`accounts_tmout`)
-- CIS 5.4.3.3: Ensure the Default Bash Umask is Set Correctly (`accounts_umask_etc_bashrc`)
-- CIS 5.4.3.3: Ensure the Default Umask is Set Correctly in login.defs (`accounts_umask_etc_login_defs`)
-- CIS 5.4.3.3: Ensure the Default Umask is Set Correctly in /etc/profile (`accounts_umask_etc_profile`)
-
-Idle shell timeout, restrictive default umask, and a sudo log.
-
-**Tracking:** Image: shell and sudo defaults.
 
 ### Password quality and lockout
 

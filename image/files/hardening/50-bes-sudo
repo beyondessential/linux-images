@@ -1,0 +1,3 @@
+# sudo settings shipped in the BES image (r[image.hardening.sudo]).
+Defaults use_pty
+Defaults logfile=/var/log/sudo.log

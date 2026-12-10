@@ -70,6 +70,15 @@ Modules built locally with DKMS will not load: some RAID controllers and network
 DKMS signs what it builds with a local key, and the kernel only trusts that key on systems that boot through the Secure Boot shim, which these images do not.
 If you need one, remove `lockdown=integrity` from `/etc/default/grub.d/99-bes-hardening.cfg` and run `sudo update-grub`, or set `kernel_lockdown_enabled: false` for the server if it is managed by BES.
 
+### Sessions
+
+Idle shells are logged out after 15 minutes at the prompt; a running command is never interrupted.
+sudo logs every use to `/var/log/sudo.log`.
+
+New files are created with umask `027`, so they are not readable by other users.
+This applies to commands run through `sudo` too: a file you create by hand under `/etc` (with `sudo tee`, say) will be readable by root and its group only.
+If a service that runs as another user needs to read it, set its mode explicitly, for example with `sudo chmod 644`.
+
 ## Networking
 
 **cloud-init user-data** is enabled, allowing e.g. cloud images to be configured by cloud providers for networking purposes at first boot.
