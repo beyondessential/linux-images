@@ -60,6 +60,15 @@ This requires Pi 5 EEPROM firmware dated `2025-02-11` or later. New images ship 
 
 Pi images flashed before this layout was introduced can be migrated in place by SSHing in and running `sudo scripts/migrate-pi-to-piboot.sh` from a checkout of this repo (or copy the script over and run it directly).
 
+## Hardening
+
+The images ship hardened kernel parameters, a block list of unused and vulnerable kernel modules, hardened boot parameters, and AppArmor.
+How the images compare with the CIS Ubuntu benchmark, and why they differ where they do, is in [HARDENING.md](../HARDENING.md).
+
+The kernel boots in integrity lockdown, which refuses kernel modules that are not signed.
+Drivers built locally with DKMS (some RAID controllers and network cards need these) will not load.
+If you need one, remove `lockdown=integrity` from `/etc/default/grub.d/99-bes-hardening.cfg` and run `sudo update-grub`, or set `kernel_lockdown_enabled: false` for the server if it is managed by BES.
+
 ## Networking
 
 **cloud-init user-data** is enabled, allowing e.g. cloud images to be configured by cloud providers for networking purposes at first boot.

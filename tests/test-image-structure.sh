@@ -722,6 +722,49 @@ if [ "$VARIANT" != "pi" ] && [ -f "$MNT/boot/grub/grub.cfg" ]; then
     fi
 fi
 
+# r[verify image.hardening.kernel-parameters]
+SYSCTL_CONF="$MNT/etc/sysctl.d/99-bes-hardening.conf"
+check "kernel hardening sysctl file exists" test -f "$SYSCTL_CONF"
+for setting in \
+    "kernel.kptr_restrict = 2" \
+    "kernel.yama.ptrace_scope = 2" \
+    "kernel.randomize_va_space = 2" \
+    "kernel.io_uring_disabled = 1" \
+    "fs.suid_dumpable = 0" \
+    "net.ipv4.conf.*.accept_source_route = 0" \
+    "net.ipv4.conf.*.send_redirects = 0" \
+    "net.ipv4.conf.*.rp_filter = 2" \
+    "net.ipv4.tcp_syncookies = 1"; do
+    check "sysctl sets $setting" grep -qxF "$setting" "$SYSCTL_CONF"
+done
+
+# r[verify image.hardening.kernel-modules]
+MODPROBE_CONF="$MNT/etc/modprobe.d/bes-kernel-modules.conf"
+for mod in esp4 rxrpc dccp sctp cramfs freevxfs jffs2 hfs hfsplus udf firewire-core vivid; do
+    check "module $mod is blocked" grep -qxF "install $mod /bin/false" "$MODPROBE_CONF"
+done
+check "squashfs stays loadable" bash -c '! grep -q "squashfs" "$1"' _ "$MODPROBE_CONF"
+INITRD_BLOCKLIST="$(chroot "$MNT" bash -c 'lsinitrd -f etc/modprobe.d/bes-kernel-modules.conf /boot/initrd.img-* 2>/dev/null' || true)"
+check "initramfs carries the module block list" grep -qxF "install cramfs /bin/false" <<< "$INITRD_BLOCKLIST"
+
+# r[verify image.hardening.boot-parameters]
+HARDENING_PARAMS=(slab_nomerge page_alloc.shuffle=1 randomize_kstack_offset=on init_on_alloc=1 vsyscall=none debugfs=off lockdown=integrity apparmor=1 security=apparmor)
+if [ "$VARIANT" = "pi" ]; then
+    CMDLINE_FILE="$MNT/boot/firmware/current/cmdline.txt"
+else
+    check "GRUB hardening drop-in exists" test -f "$MNT/etc/default/grub.d/99-bes-hardening.cfg"
+    CMDLINE_FILE="$MNT/boot/grub/grub.cfg"
+fi
+for param in "${HARDENING_PARAMS[@]}"; do
+    check "kernel command line has $param" grep -qE "(^|[[:space:]])${param//./\\.}([[:space:]]|$)" "$CMDLINE_FILE"
+done
+
+# r[verify image.hardening.apparmor]
+for pkg in apparmor apparmor-utils; do
+    check "$pkg is installed" bash -c 'chroot "$1" dpkg-query -W -f="\${Status}" "$2" | grep -qx "install ok installed"' _ "$MNT" "$pkg"
+done
+check "apparmor.service is enabled" test -L "$MNT/etc/systemd/system/sysinit.target.wants/apparmor.service"
+
 # r[verify image.credentials.no-root-ssh]
 check "SSH no-root config exists" test -f "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"
 check "SSH no-root config correct" grep -q "PermitRootLogin no" "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"

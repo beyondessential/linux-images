@@ -75,6 +75,23 @@ check "ufw status lists rules" ufw status
 # r[verify image.tailscale.service-enabled]
 check "tailscaled is active" systemctl is-active tailscaled
 
+# r[verify image.hardening.kernel-parameters]
+for setting in kernel.kptr_restrict=2 kernel.yama.ptrace_scope=2 kernel.randomize_va_space=2 \
+    kernel.io_uring_disabled=1 fs.suid_dumpable=0 net.ipv4.conf.all.send_redirects=0 \
+    net.ipv4.conf.all.accept_source_route=0 net.ipv4.conf.all.rp_filter=2 net.ipv4.tcp_syncookies=1; do
+  check "sysctl ${setting%%=*} is ${setting#*=}" test "$(sysctl -n "${setting%%=*}")" = "${setting#*=}"
+done
+# r[verify image.hardening.kernel-modules]
+check "cramfs cannot be loaded" bash -c 'modprobe -n -v cramfs 2>&1 | grep -q "install /bin/false"'
+# r[verify image.hardening.boot-parameters]
+for param in lockdown=integrity apparmor=1 security=apparmor init_on_alloc=1 slab_nomerge; do
+  check "booted with $param" grep -qw -- "$param" /proc/cmdline
+done
+check "kernel lockdown is integrity" grep -qF "[integrity]" /sys/kernel/security/lockdown
+# r[verify image.hardening.apparmor]
+check "AppArmor is enabled" aa-enabled --quiet
+check "AppArmor has profiles loaded" bash -c 'aa-status --profiled 2>/dev/null | grep -qv "^0$"'
+
 ROOT_PART="$(readlink -f /dev/disk/by-partlabel/root)"
 ROOT_NAME="${ROOT_PART##*/}"
 # -d (nodeps) excludes holder devices from the listing: without it, an

@@ -176,6 +176,19 @@ install -m 644 /tmp/files/dracut/05-bes-identity.conf \
     /etc/dracut.conf.d/05-bes-identity.conf
 
 # ============================================================
+# Kernel hardening
+# ============================================================
+# Installed before the initramfs is generated below, so the module block list
+# is carried into it.
+# r[impl image.hardening.kernel-parameters]
+install -m 644 /tmp/files/hardening/99-bes-hardening.conf /etc/sysctl.d/99-bes-hardening.conf
+# r[impl image.hardening.kernel-modules]
+install -m 644 /tmp/files/hardening/bes-kernel-modules.conf /etc/modprobe.d/bes-kernel-modules.conf
+install -m 644 /tmp/files/dracut/06-bes-hardening.conf /etc/dracut.conf.d/06-bes-hardening.conf
+# r[impl image.hardening.apparmor]
+systemctl enable apparmor.service
+
+# ============================================================
 # Console font
 # ============================================================
 # r[image.base.console-font]
@@ -229,7 +242,7 @@ if [ "$VARIANT" = "pi" ]; then
     mkdir -p /boot/firmware
     install -m 644 /tmp/files/pi/config.txt /boot/firmware/config.txt
     cat > /boot/firmware/cmdline.txt << 'EOF'
-console=tty1 console=serial0,115200 root=/dev/mapper/root rootflags=subvol=@,compress=zstd:1 rootfstype=btrfs ro noresume rootwait
+console=tty1 console=serial0,115200 root=/dev/mapper/root rootflags=subvol=@,compress=zstd:1 rootfstype=btrfs ro noresume rootwait slab_nomerge page_alloc.shuffle=1 randomize_kstack_offset=on init_on_alloc=1 vsyscall=none debugfs=off lockdown=integrity apparmor=1 security=apparmor
 EOF
 
     # r[image.boot.pi-firmware-update] r[image.boot.pi-tryboot-rollback]
@@ -288,6 +301,10 @@ GRUBEOF
 
     # r[image.boot.grub-cmdline] r[image.boot.cloud-console]
     sed -i "s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=\"${GRUB_CMDLINE}\"/" /etc/default/grub
+
+    # r[impl image.hardening.boot-parameters]
+    mkdir -p /etc/default/grub.d
+    install -m 644 /tmp/files/hardening/99-bes-hardening.cfg /etc/default/grub.d/99-bes-hardening.cfg
 
     # r[image.boot.grub-timeout] (recordfail)
     if ! grep -q '^GRUB_RECORDFAIL_TIMEOUT=' /etc/default/grub; then
