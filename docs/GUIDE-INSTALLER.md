@@ -305,6 +305,8 @@ No particular mix of digits, capitals or symbols is required: a few unrelated wo
 A `password` set in the configuration file is checked the same way before anything is written to disk, and a rejected one stops the install.
 A `password-hash` cannot be checked, so the installer uses it as given: make sure the password behind it meets the same rules.
 
+After the install, follow [Hardening a fresh install](./GUIDE-IMAGES.md#hardening-a-fresh-install): in particular, once your SSH key works, turn SSH password login off.
+
 This is also where you can enter a Tailscale Authkey if you have one, using Alt+t, or set SSH keys for the `ubuntu` users, using Alt+s.
 Typing correct authkeys or SSH keys without copy-paste is difficult, so if you have your public keys in GitHub, you can also enter your username using Alt+g and we'll fetch the keys (requires network).
 

@@ -113,6 +113,10 @@ mkdir -p /etc/needrestart/conf.d
 install -m 644 /tmp/files/needrestart/50-bes-autorestart.conf \
     /etc/needrestart/conf.d/50-bes-autorestart.conf
 
+# r[impl image.packages.security-updates]
+install -m 644 /tmp/files/20auto-upgrades /etc/apt/apt.conf.d/20auto-upgrades
+install -m 644 /tmp/files/52-bes-unattended-upgrades /etc/apt/apt.conf.d/52-bes-unattended-upgrades
+
 # ============================================================
 # Third-party APT repositories
 # ============================================================

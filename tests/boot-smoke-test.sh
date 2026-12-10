@@ -113,6 +113,9 @@ check "a short password fails the rules" bash -c '! echo shortpw | pwscore'
 check "a dictionary password fails the rules" bash -c '! echo password1234567 | pwscore'
 # r[verify image.hardening.lockout]
 check "faillock is active for the ubuntu user" faillock --user ubuntu
+# r[verify image.packages.security-updates]
+check "automatic upgrades are scheduled" systemctl is-enabled apt-daily-upgrade.timer
+check "automatic upgrades are on" bash -c 'apt-config dump APT::Periodic::Unattended-Upgrade | grep -q "\"1\""'
 # r[verify image.hardening.apparmor]
 check "AppArmor is enabled" aa-enabled --quiet
 check "AppArmor has profiles loaded" bash -c 'aa-status --profiled 2>/dev/null | grep -qv "^0$"'

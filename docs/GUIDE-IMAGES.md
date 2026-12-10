@@ -70,6 +70,86 @@ Modules built locally with DKMS will not load: some RAID controllers and network
 DKMS signs what it builds with a local key, and the kernel only trusts that key on systems that boot through the Secure Boot shim, which these images do not.
 If you need one, remove `lockdown=integrity` from `/etc/default/grub.d/99-bes-hardening.cfg` and run `sudo update-grub`, or set `kernel_lockdown_enabled: false` for the server if it is managed by BES.
 
+### Automatic security updates
+
+Security updates install automatically once a day, from Ubuntu's security pockets only.
+Nothing reboots on its own: kernel updates take effect at the next planned restart.
+Services that were using an updated library are restarted, except workloads that are exempt.
+The BES playbooks exempt the workloads they install (PostgreSQL, Caddy, Tamanu, mSupply), so those are only restarted in a maintenance window; a package can ship its own exemption the same way, in `/etc/needrestart/conf.d/`.
+
+### Hardening a fresh install
+
+These steps need a secret or a decision that only you have, so the image cannot make them for you.
+Do them before the server goes into service.
+
+#### Use SSH keys, and turn off SSH password login
+
+The metal and Pi images accept SSH passwords, so that you can get in the first time.
+Once a key works, turn password login off:
+
+1. Add your public key: `ssh-copy-id ubuntu@<server>` from your workstation, or append it to `/home/ubuntu/.ssh/authorized_keys`.
+   Check that you can log in with the key.
+2. On the server, edit the image's own setting rather than adding a file (OpenSSH keeps the first value it reads for a setting, and reads the drop-ins in name order):
+
+   ```
+   sudo sed -i 's/^PasswordAuthentication yes$/PasswordAuthentication no/' /etc/ssh/sshd_config.d/50-bes-password-auth.conf
+   sudo sshd -t && sudo systemctl reload ssh
+   sudo sshd -T | grep -i '^passwordauthentication'
+   ```
+
+   The last command should print `passwordauthentication no`.
+3. Keep your session open, and check that a new key login works before you log out.
+
+Password login at the console keeps working, for break-glass access.
+Remote access over Tailscale SSH does not use passwords either.
+
+#### Set a boot loader password (metal and cloud images)
+
+Anyone at the console can edit the boot entry to get a root shell: the break-glass procedure below does exactly that.
+On a disk that unlocks itself at boot, that includes the data.
+A boot loader password stops anyone without it from editing the entries or using the GRUB console, while normal boots carry on unattended.
+
+1. Make a password hash, and copy the `grub.pbkdf2.sha512...` string it prints:
+
+   ```
+   grub-mkpasswd-pbkdf2
+   ```
+
+2. Install it (replace the hash):
+
+   ```
+   sudo tee /etc/grub.d/01_bes-password > /dev/null << 'EOF'
+   #!/bin/sh
+   cat << 'GRUB'
+   set superusers="admin"
+   password_pbkdf2 admin grub.pbkdf2.sha512.10000.REPLACE-WITH-YOUR-HASH
+   GRUB
+   EOF
+   sudo chmod 755 /etc/grub.d/01_bes-password
+   ```
+
+3. Let the boot entries start without the password, so the server still boots unattended:
+
+   ```
+   sudo sed -i 's/^CLASS="--class gnu-linux --class gnu --class os"$/CLASS="--class gnu-linux --class gnu --class os --unrestricted"/' /etc/grub.d/10_linux
+   sudo update-grub
+   ```
+
+Store the password with the disk's recovery passphrase.
+The break-glass procedure then asks for the user `admin` and this password when you press `e`.
+Pi images boot without GRUB, so this does not apply to them.
+
+#### Bind the disk encryption (metal and Pi images)
+
+The encrypted partition ships with an empty passphrase, which protects nothing until it is bound to the machine (see [Encryption](#encryption)).
+Prefer the [ISO installer](./GUIDE-INSTALLER.md) for metal servers: it binds the disk to the TPM and sets a recovery passphrase for you.
+
+#### Run an endpoint security agent
+
+The images do not ship an endpoint security agent.
+BES can enrol Microsoft Defender for Endpoint on servers it manages; otherwise, install your organisation's own.
+BES relies on it in place of file integrity checking (see [HARDENING.md](../HARDENING.md)).
+
 ### Sessions
 
 Idle shells are logged out after 15 minutes at the prompt; a running command is never interrupted.

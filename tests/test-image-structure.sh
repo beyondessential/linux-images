@@ -815,6 +815,14 @@ check "faillock checks before authentication" grep -qE '^auth\s+requisite\s+pam_
 check "faillock records failures" grep -qE '^auth\s+\[default=die\]\s+pam_faillock\.so authfail' "$MNT/etc/pam.d/common-auth"
 check "faillock is in the account stack" grep -qE '^account\s+required\s+pam_faillock\.so' "$MNT/etc/pam.d/common-account"
 
+# r[verify image.packages.security-updates]
+check "unattended-upgrades is installed" bash -c 'chroot "$1" dpkg-query -W -f="\${Status}" unattended-upgrades | grep -qx "install ok installed"' _ "$MNT"
+check "security updates are enabled" grep -qF 'APT::Periodic::Unattended-Upgrade "1";' "$MNT/etc/apt/apt.conf.d/20auto-upgrades"
+check "updates never reboot" grep -qF 'Unattended-Upgrade::Automatic-Reboot "false";' "$MNT/etc/apt/apt.conf.d/52-bes-unattended-upgrades"
+check "automatic upgrades take nothing from -updates, -proposed or -backports" \
+    bash -c '! chroot "$1" apt-config dump Unattended-Upgrade::Allowed-Origins | grep -qE -- "-(updates|proposed|backports)\";"' _ "$MNT"
+check "no restart exemptions ship with the image" bash -c '! grep -rlE "override_rc|blacklist_rc" "$1"/etc/needrestart/conf.d/50-bes-* 2>/dev/null' _ "$MNT"
+
 # r[verify image.credentials.no-root-ssh]
 check "SSH no-root config exists" test -f "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"
 check "SSH no-root config correct" grep -q "PermitRootLogin no" "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"

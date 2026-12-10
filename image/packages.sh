@@ -50,6 +50,10 @@ PACKAGES=(
     # configure.sh.
     needrestart
 
+    # r[impl image.packages.security-updates]
+    # Not in minbase; the server task would have pulled it in.
+    unattended-upgrades
+
     # APT key management
     gnupg
 

@@ -1,0 +1,5 @@
+// BES policy on top of Ubuntu's 50unattended-upgrades, which already limits
+// automatic upgrades to the security pocket (r[image.packages.security-updates]).
+// Never reboot to finish an update: kernels and libraries that need one wait
+// for a planned restart.
+Unattended-Upgrade::Automatic-Reboot "false";
