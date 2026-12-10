@@ -16,11 +16,12 @@ echo "deb [signed-by=/etc/apt/keyrings/bes-tools.gpg] https://tools.ops.tamanu.i
 
 # r[image.packages.bes-tools]: Pin bes-tools so the right packages come from
 # the right place. `bestool` is always preferred from bes-tools (it is only
-# published there), and so is `upki` (the archive has none before 26.10). The
+# published there), and so are `upki` (the archive has none before 26.10) and
+# `kopia` (r[image.packages.kopia+2], which also owns the kopia user). The
 # Ubuntu archive ships a sufficiently recent podman, so everything else is
 # preferred from the archive.
 cat > /etc/apt/preferences.d/99-bes-tools << 'EOF'
-Package: bestool upki
+Package: bestool upki kopia
 Pin: origin tools.ops.tamanu.io
 Pin-Priority: 999
 
@@ -33,5 +34,6 @@ apt-get update -q
 # r[image.packages.podman]
 # r[image.packages.bestool+2]
 # r[image.packages.upki]
+# r[impl image.packages.kopia+2]
 # upki's postinst enables upki-fetch.timer, which works offline in the chroot.
-apt-get install -y podman bestool upki
+apt-get install -y podman bestool upki kopia

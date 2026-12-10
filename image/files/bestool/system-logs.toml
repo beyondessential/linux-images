@@ -1,0 +1,7 @@
+type = "system-logs"
+
+[tags]
+area = "system-logs"
+
+[simple]
+path = "/var/log"

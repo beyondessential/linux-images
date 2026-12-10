@@ -859,8 +859,9 @@ check "systemd stores no core dumps" grep -qx "Storage=none" "$MNT/etc/systemd/c
 # r[verify image.hardening.banners]
 check "the local banner carries the notice" grep -q "^Authorised users only" "$MNT/etc/issue"
 check "login banners name no operating system" bash -c '! grep -qiE "ubuntu|\\[rsv]" "$1/etc/issue" "$1/etc/issue.net"' _ "$MNT"
-check "the dynamic message of the day does not name the release" bash -c '[ ! -x "$1/etc/update-motd.d/00-header" ]' _ "$MNT"
-check "pam_motd names its message files" bash -c '! grep -hE "^session.*pam_motd\.so" "$1/etc/pam.d/login" "$1/etc/pam.d/sshd" | grep -qv "motd="' _ "$MNT"
+check "PAM shows only /etc/motd" bash -c '! grep -hE "^session.*pam_motd\.so" "$1"/etc/pam.d/* | grep -qv " motd=/etc/motd "' _ "$MNT"
+check "/etc/motd links to the image guide" grep -q "docs/GUIDE-IMAGES.md" "$MNT/etc/motd"
+check "/etc/motd is root's, mode 644" bash -c '[ "$(stat -c "%U:%G %a" "$1/etc/motd")" = "root:root 644" ]' _ "$MNT"
 # r[verify image.hardening.su]
 check "su requires the empty sugroup" bash -c 'grep -q "^auth[[:space:]]*required[[:space:]]*pam_wheel.so use_uid group=sugroup" "$1/etc/pam.d/su" && [ -z "$(chroot "$1" getent group sugroup | cut -d: -f4)" ]' _ "$MNT"
 # r[verify image.hardening.empty-passwords]
@@ -973,15 +974,18 @@ for line in sys.stdin:
 ' < "$rules"
 done
 
+# r[verify image.backups.system-logs]
+check "system-logs backup definition installed" grep -qx 'type = "system-logs"' "$MNT/etc/bestool/backups/system-logs.toml"
+check "system-logs backs up /var/log" grep -qx 'path = "/var/log"' "$MNT/etc/bestool/backups/system-logs.toml"
+
 # r[verify image.packages.bes-tools]
 check "bes-tools signing key installed" test -f "$MNT/etc/apt/keyrings/bes-tools.gpg"
 check "bes-tools apt repo configured" test -f "$MNT/etc/apt/sources.list.d/bes-tools.list"
 check "bes-tools apt pin configured" test -f "$MNT/etc/apt/preferences.d/99-bes-tools"
 
-# r[verify image.packages.kopia]
-check "Kopia signing key installed" test -f "$MNT/etc/apt/keyrings/kopia-keyring.gpg"
-check "Kopia apt repo configured" test -f "$MNT/etc/apt/sources.list.d/kopia.list"
-check "Kopia apt pin configured" test -f "$MNT/etc/apt/preferences.d/99-kopia"
+# r[verify image.packages.kopia+2]
+check "Kopia is preferred from bes-tools" grep -qx "Package: bestool upki kopia" "$MNT/etc/apt/preferences.d/99-bes-tools"
+check_not "no upstream Kopia apt repo" test -e "$MNT/etc/apt/sources.list.d/kopia.list"
 
 # r[verify image.packages.tailscale]
 check "Tailscale signing key installed" test -f "$MNT/usr/share/keyrings/tailscale-archive-keyring.gpg"
@@ -1306,8 +1310,8 @@ if [ -x "$MNT/usr/bin/dpkg-query" ]; then
     fi
     # r[verify image.packages.podman]
     check_pkg_version podman   5.0.0  "image.packages.podman"
-    # r[verify image.packages.kopia]
-    check_pkg_version kopia    0.22.0 "image.packages.kopia"
+    # r[verify image.packages.kopia+2]
+    check_pkg_version kopia    0.22.0 "image.packages.kopia+2"
     # r[verify image.packages.tailscale]
     check_pkg_version tailscale 1.92.0 "image.packages.tailscale"
     # r[verify image.packages.bestool+2]

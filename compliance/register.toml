@@ -51,7 +51,9 @@ status = "alternative"
 reason = """
 CIS accepts either journald or rsyslog as the system's log store. The images
 use journald alone, kept on disk and compressed; rsyslog would only keep a
-second copy of the same messages.
+second copy of the same messages. Once a server is enrolled with Canopy, its
+logs, the journal included, are also copied off the server as a Canopy backup
+(`system-logs`).
 """
 
 # ------------------------------------------------------------------ deviations

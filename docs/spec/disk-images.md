@@ -146,9 +146,9 @@ the OS archive is preferred.
 r[image.packages.podman]
 Podman version >=5.0.0 must be pre-installed.
 
-r[image.packages.kopia]
-Kopia version >=0.22.0 must be pre-installed.
-The official Kopia apt repository must be configured and preferred.
+r[image.packages.kopia+2]
+Kopia version >=0.22.0 must be pre-installed, from the bes-tools APT repo,
+which must be preferred for it.
 
 r[image.packages.tailscale]
 Tailscale version >=1.92.0 must be pre-installed.
@@ -156,6 +156,10 @@ The official Tailscale apt repository must be configured and preferred.
 
 r[image.packages.bestool+2]
 bestool version >=1.4.0 must be pre-installed.
+
+r[image.backups.system-logs]
+The image must carry the bestool backup definition of type `system-logs`,
+which backs up `/var/log` through Canopy once the server is enrolled.
 
 r[image.packages.upki]
 upki must be pre-installed from the bes-tools repo, with its periodic refresh
@@ -547,7 +551,8 @@ r[image.hardening.banners]
 The local and remote login banners must say that use is for authorised users
 and may be monitored, and must not name the operating system or its version.
 SSH must show the remote banner before authentication.
-Every message-of-the-day file that PAM shows must be named explicitly.
+PAM must show no dynamic message of the day, only a static one named
+explicitly, which links to the image guide and the hardening register.
 
 r[image.hardening.su]
 No user may use `su` to become another user; root may. Changing user is done
