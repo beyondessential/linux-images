@@ -365,6 +365,82 @@ clean for headless deployments.
 > channel set for their location sets the domain when they configure the
 > network.
 
+## Hardening
+
+The managed-server baseline of the infrastructure playbooks applies the same
+settings to servers that were not built from an image, and to servers built
+from older images.
+
+r[image.hardening.kernel-parameters]
+The image must set the kernel parameters in the following table to the value
+given for each, overriding the distribution's value, at every boot. They must
+be set in `/etc/sysctl.d/99-bes-hardening.conf`, the file that the
+managed-server baseline writes, so that the two converge.
+
+| parameter | value |
+|---|---|
+| `kernel.kptr_restrict` | `2` |
+| `kernel.dmesg_restrict` | `1` |
+| `kernel.yama.ptrace_scope` | `2` |
+| `kernel.unprivileged_bpf_disabled` | `1` |
+| `net.core.bpf_jit_harden` | `2` |
+| `kernel.kexec_load_disabled` | `1` |
+| `kernel.perf_event_paranoid` | `3` |
+| `kernel.randomize_va_space` | `2` |
+| `kernel.sysrq` | `176` |
+| `kernel.apparmor_restrict_unprivileged_userns` | `1` |
+| `kernel.io_uring_disabled` | `1` |
+| `dev.tty.ldisc_autoload` | `0` |
+| `vm.unprivileged_userfaultfd` | `0` |
+| `fs.protected_fifos` | `2` |
+| `fs.protected_regular` | `2` |
+| `fs.protected_symlinks` | `1` |
+| `fs.protected_hardlinks` | `1` |
+| `fs.suid_dumpable` | `0` |
+| `accept_redirects`, IPv4 and IPv6, every interface | `0` |
+| `secure_redirects`, IPv4, every interface | `0` |
+| `send_redirects`, IPv4, every interface | `0` |
+| `accept_source_route`, IPv4 and IPv6, every interface | `0` |
+| `rp_filter`, IPv4, every interface | `2` |
+| `net.ipv4.tcp_syncookies` | `1` |
+| `net.ipv4.icmp_echo_ignore_broadcasts` | `1` |
+| `net.ipv4.icmp_ignore_bogus_error_responses` | `1` |
+
+"Every interface" includes interfaces that appear after boot.
+
+> Reverse path filtering is loose because strict filtering drops the
+> asymmetric traffic of Tailscale. io_uring is limited to root; the
+> managed-server baseline opens it to PostgreSQL where it installs it.
+
+r[image.hardening.kernel-modules]
+The image must prevent the kernel modules in the following table from
+loading, from the root filesystem and from the initramfs alike, by
+`/etc/modprobe.d/bes-kernel-modules.conf`, the file that the managed-server
+baseline writes.
+
+| group | modules |
+|---|---|
+| known vulnerable | `esp4`, `esp6`, `rxrpc`, `rds`, `rds_tcp` |
+| unused protocol | `dccp`, `sctp`, `tipc`, `n_hdlc`, `ax25`, `netrom`, `rose`, `x25`, `appletalk`, `can`, `atm` |
+| unused filesystem | `cramfs`, `freevxfs`, `jffs2`, `hfs`, `hfsplus`, `udf` |
+| unused hardware | `firewire-core`, `vivid` |
+
+> squashfs stays loadable: the AWS SSM Agent is installed as a snap on
+> managed instances, and snaps mount squashfs images.
+
+r[image.hardening.boot-parameters]
+The image must boot with the kernel command-line parameters `slab_nomerge`,
+`page_alloc.shuffle=1`, `randomize_kstack_offset=on`, `init_on_alloc=1`,
+`vsyscall=none`, `debugfs=off`, `lockdown=integrity`, `apparmor=1` and
+`security=apparmor`, in addition to the parameters the variant needs. On GRUB
+variants they must be added by `/etc/default/grub.d/99-bes-hardening.cfg`,
+the file that the managed-server baseline writes, so that a regenerated GRUB
+configuration keeps them.
+
+r[image.hardening.apparmor]
+AppArmor and its utilities must be installed, and the profiles that installed
+packages ship must be loaded at boot.
+
 ## Firewall
 
 r[image.firewall.policy]
