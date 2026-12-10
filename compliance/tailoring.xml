@@ -24,6 +24,11 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_aide_build_database" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_all_rp_filter" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_default_rp_filter" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_minclass" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_dcredit" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ucredit" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_lcredit" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ocredit" selected="false" />
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_ufw_removed">
       <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
     </xccdf:refine-rule>
@@ -80,6 +85,21 @@
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_default_rp_filter">
       <xccdf:remark>deviation: Reverse path filtering is loose (2) rather than strict (1): strict filtering drops the asymmetric traffic of Tailscale, the remote access path.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_minclass">
+      <xccdf:remark>deviation: Passwords are not required to contain digits, upper and lower case letters and symbols. NIST SP 800-63B advises against composition rules: they push people towards predictable passwords such as "Password1!" and add little strength. Length and a dictionary check do the work instead.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_dcredit">
+      <xccdf:remark>deviation: Passwords are not required to contain digits, upper and lower case letters and symbols. NIST SP 800-63B advises against composition rules: they push people towards predictable passwords such as "Password1!" and add little strength. Length and a dictionary check do the work instead.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ucredit">
+      <xccdf:remark>deviation: Passwords are not required to contain digits, upper and lower case letters and symbols. NIST SP 800-63B advises against composition rules: they push people towards predictable passwords such as "Password1!" and add little strength. Length and a dictionary check do the work instead.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_lcredit">
+      <xccdf:remark>deviation: Passwords are not required to contain digits, upper and lower case letters and symbols. NIST SP 800-63B advises against composition rules: they push people towards predictable passwords such as "Password1!" and add little strength. Length and a dictionary check do the work instead.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ocredit">
+      <xccdf:remark>deviation: Passwords are not required to contain digits, upper and lower case letters and symbols. NIST SP 800-63B advises against composition rules: they push people towards predictable passwords such as "Password1!" and add little strength. Length and a dictionary check do the work instead.</xccdf:remark>
     </xccdf:refine-rule>
   </xccdf:Profile>
 </xccdf:Tailoring>

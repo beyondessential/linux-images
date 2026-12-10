@@ -5,7 +5,7 @@
     "hostname": "test-keyfile-full",
     "tailscale": "tskey-auth-container-test-key-1234567890",
     "ssh-keys": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKeyForContainerInstallTest test@container",
-    "password": "testpass123",
+    "password": "orca-passage-story-8199",
     "timezone": "America/New_York"
   },
   {
@@ -24,7 +24,7 @@
     "hostname": "test-plain-full",
     "tailscale": "tskey-auth-container-test-key-1234567890",
     "ssh-keys": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKeyForContainerInstallTest test@container",
-    "password": "plainpass456",
+    "password": "kettle-meadow-lantern-4417",
     "timezone": "Pacific/Auckland"
   },
   {
@@ -45,7 +45,7 @@
     "name": "luks-keyfile-password-only",
     "disk-encryption": "keyfile",
     "hostname": "test-keyfile-pw",
-    "password": "pwonly"
+    "password": "saffron-quarry-bicycle-3302"
   },
   {
     "name": "luks-keyfile-dhcp-hostname",
@@ -84,6 +84,6 @@
     "name": "luks-tpm-swtpm",
     "disk-encryption": "tpm",
     "hostname": "test-tpm",
-    "password": "testpass123"
+    "password": "orca-passage-story-8199"
   }
 ]

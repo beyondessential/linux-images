@@ -104,6 +104,12 @@ for dir in /tmp /var/tmp /dev/shm; do
   check "$dir is world-writable with the sticky bit" test "$(stat -c %a "$dir")" = 1777
 done
 check "/var/tmp is on disk" test "$(findmnt -n -o FSTYPE /var/tmp)" = btrfs
+# r[verify image.hardening.password-quality]
+check "a strong password passes the rules" bash -c 'echo orca-passage-story-8199 | pwscore'
+check "a short password fails the rules" bash -c '! echo shortpw | pwscore'
+check "a dictionary password fails the rules" bash -c '! echo password1234567 | pwscore'
+# r[verify image.hardening.lockout]
+check "faillock is active for the ubuntu user" faillock --user ubuntu
 # r[verify image.hardening.apparmor]
 check "AppArmor is enabled" aa-enabled --quiet
 check "AppArmor has profiles loaded" bash -c 'aa-status --profiled 2>/dev/null | grep -qv "^0$"'

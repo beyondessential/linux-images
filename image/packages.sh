@@ -58,6 +58,8 @@ PACKAGES=(
     # reads. It is only a Recommends, and without it every password fails.
     libpam-pwquality
     cracklib-runtime
+    # pwscore, to check a password against the rules before setting it
+    libpwquality-tools
 
     # r[impl image.hardening.apparmor]
     # minbase leaves AppArmor out; the server task would have pulled it in.

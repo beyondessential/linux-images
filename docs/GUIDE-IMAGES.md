@@ -133,6 +133,15 @@ SSH password authentication is enabled.
 The initial password is `bes`.
 You will be prompted to change it at first login.
 
+### Passwords
+
+Passwords must have at least 14 characters, must not be based on a dictionary word, and must not repeat a character or run a sequence (`abcd`, `1234`) more than 3 times in a row; the last 24 passwords cannot be reused.
+No particular mix of digits, capitals or symbols is required: a few unrelated words joined together make a good one.
+The rules apply to root too. You can check a candidate with `pwscore` before setting it.
+
+After 4 failed password attempts in a row, an account is locked for 15 minutes.
+SSH key and Tailscale SSH logins are not affected; `sudo faillock --user ubuntu --reset` unlocks the account early.
+
 ### Root account
 
 The `root` user has no password and its shell is set to `/sbin/nologin`, so direct root login is not possible.

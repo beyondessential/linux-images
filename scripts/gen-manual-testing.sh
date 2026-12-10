@@ -165,8 +165,11 @@ a real auth key, and that the TUI is usable by a human.
      displayed. Type `yes` to confirm.
    - **Progress**: watch the progress bar advance through partition
      writes and post-write steps.
-   - **Completion**: verify the recovery passphrase is shown again. Press
-     `Enter`.
+   - **Recovery passphrase check**: press `Enter` without typing and
+     verify the passphrase is shown again. Press `Enter`, type a wrong
+     passphrase, and verify it is shown again. Press `Enter`, type the
+     correct passphrase, and press `Enter`.
+   - **Completion**: verify the passphrase is NOT shown. Press `Enter`.
 
 4. After the installer exits, check the installer log for Tailscale
    authentication results. It should show a successful `tailscale up`
@@ -188,7 +191,7 @@ step4
 # r[verify iso.live-boot]
 # r[verify iso.offline]
 # r[verify installer.tui.welcome+8]
-# r[verify installer.tui.confirmation+8]
+# r[verify installer.tui.confirmation+9]
 # r[verify installer.tui.ascii-rendering]
 # r[verify installer.tui.error-reboot]
 # r[verify installer.write.expand-root]
@@ -362,7 +365,7 @@ USB.
    disk-encryption = "keyfile"
    disk = "largest"
    hostname = "auto-test"
-   password = "testpass"
+   password = "orca-passage-story-8199"
    EOF
    ```
 
@@ -376,7 +379,7 @@ USB.
 
 5. After reboot, verify the installed system:
    - Hostname is `auto-test` (`hostnamectl`).
-   - Log in with password `testpass` (should not prompt for password
+   - Log in with password `orca-passage-story-8199` (should not prompt for password
      change).
    - Variant is `luks-keyfile` (`cat /etc/bes/image-variant`).
 
@@ -497,7 +500,7 @@ unit tests.
    disk-encryption = "keyfile"
    disk = "largest"
    hostname = "recovery-test"
-   password = "testpass"
+   password = "orca-passage-story-8199"
    recovery-passphrase = "this-is-a-test-passphrase-that-is-long-enough"
    save-recovery-keys = true
    EOF
@@ -559,7 +562,7 @@ with the correct format.
    disk-encryption = "keyfile"
    disk = "/dev/sdZZZ"
    hostname = "fail-test"
-   password = "testpass"
+   password = "orca-passage-story-8199"
    EOF
    ```
 

@@ -188,7 +188,9 @@ run_in_chroot bash -c "
         mtools \
         pciutils \
         usbutils \
-        curl
+        curl \
+        libpwquality-tools \
+        cracklib-runtime
 
     curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/${TAILSCALE_SUITE}.noarmor.gpg \
         -o /usr/share/keyrings/tailscale-archive-keyring.gpg
@@ -220,6 +222,12 @@ install -D -m 600 "$ROOTFS_FILES/etc/netplan/01-all-en-dhcp.yaml" \
     "$MNT_ROOTFS/etc/netplan/01-all-en-dhcp.yaml"
 
 mkdir -p "$MNT_ROOTFS/etc/network"
+
+# r[impl iso.password-quality]
+# The image's own rules file, so the installer refuses exactly the passwords
+# the installed system would. cracklib-runtime (above) builds the dictionary.
+install -D -m 644 "$SCRIPT_DIR/../image/files/hardening/pwquality.conf" \
+    "$MNT_ROOTFS/etc/security/pwquality.conf"
 
 # r[impl iso.blacklist-drm]
 install -D -m 644 "$ROOTFS_FILES/etc/modprobe.d/blacklist-gpu.conf" \

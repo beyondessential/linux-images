@@ -792,6 +792,23 @@ check "tmp.mount adds noexec" \
     grep -qE '^Options=.*\bnosuid\b.*\bnodev\b.*\bnoexec\b' "$MNT/etc/systemd/system/tmp.mount.d/50-bes-noexec.conf"
 check "tmp.mount is not masked" test ! -L "$MNT/etc/systemd/system/tmp.mount"
 
+# r[verify image.hardening.password-quality]
+PWQ="$MNT/etc/security/pwquality.conf"
+for setting in "minlen = 14" "dictcheck = 1" "maxrepeat = 3" "difok = 2" "enforce_for_root"; do
+    check "pwquality sets $setting" grep -qxF "$setting" "$PWQ"
+done
+check "pwquality sets no character class rule" bash -c '! grep -qE "^[[:space:]]*(minclass|[dulo]credit)[[:space:]]*=" "$1"' _ "$PWQ"
+check "cracklib dictionary exists" test -s "$MNT/var/cache/cracklib/cracklib_dict.pwd"
+check "pwquality is in the password stack" grep -qE '^password\s+requisite\s+pam_pwquality\.so' "$MNT/etc/pam.d/common-password"
+check "password history is in the password stack" grep -qE '^password\s+requisite\s+pam_pwhistory\.so .*remember=24' "$MNT/etc/pam.d/common-password"
+
+# r[verify image.hardening.lockout]
+check "faillock denies after 4 failures" grep -qxF "deny = 4" "$MNT/etc/security/faillock.conf"
+check "faillock unlocks after 900 seconds" grep -qxF "unlock_time = 900" "$MNT/etc/security/faillock.conf"
+check "faillock checks before authentication" grep -qE '^auth\s+requisite\s+pam_faillock\.so preauth' "$MNT/etc/pam.d/common-auth"
+check "faillock records failures" grep -qE '^auth\s+\[default=die\]\s+pam_faillock\.so authfail' "$MNT/etc/pam.d/common-auth"
+check "faillock is in the account stack" grep -qE '^account\s+required\s+pam_faillock\.so' "$MNT/etc/pam.d/common-account"
+
 # r[verify image.credentials.no-root-ssh]
 check "SSH no-root config exists" test -f "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"
 check "SSH no-root config correct" grep -q "PermitRootLogin no" "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"

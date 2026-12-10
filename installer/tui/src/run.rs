@@ -299,7 +299,7 @@ impl RunContext {
             eprintln!("integrity check passed");
         }
 
-        // r[impl installer.encryption.recovery-passphrase+3]
+        // r[impl installer.encryption.recovery-passphrase+4]
         // r[impl installer.config.recovery-passphrase]
         let recovery_passphrase = if disk_encryption.is_encrypted() {
             Some(
@@ -417,7 +417,7 @@ impl RunContext {
         }
 
         if let Some(ref passphrase) = recovery_passphrase {
-            // r[impl installer.encryption.recovery-passphrase+3]
+            // r[impl installer.encryption.recovery-passphrase+4]
             eprintln!();
             eprintln!("=== RECOVERY PASSPHRASE ===");
             eprintln!();

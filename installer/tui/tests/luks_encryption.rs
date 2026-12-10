@@ -513,7 +513,7 @@ fn tpm_enrollment_updates_crypttab() {
     );
 }
 
-// r[verify installer.encryption.recovery-passphrase+3]
+// r[verify installer.encryption.recovery-passphrase+4]
 #[test]
 fn recovery_passphrase_is_initial_luks_key() {
     let fix = LuksFixture::setup();
@@ -588,7 +588,7 @@ fn configure_system_writes_expected_files() {
 }
 
 // r[verify installer.encryption.keyfile-enroll+5]
-// r[verify installer.encryption.recovery-passphrase+3]
+// r[verify installer.encryption.recovery-passphrase+4]
 #[test]
 fn full_keyfile_encryption_flow() {
     let mut fix = LuksFixture::setup();

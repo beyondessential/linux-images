@@ -160,6 +160,7 @@ pub enum Screen {
     NetworkResults,
     Confirmation,
     Installing,
+    RecoveryCheck,
     Done,
     Error(String),
 }
@@ -204,6 +205,8 @@ pub struct AppState {
     pub confirm_input: String,
     pub build_info: String,
     pub recovery_passphrase: Option<String>,
+    pub recovery_check_input: String,
+    pub recovery_check_revealed: bool,
 
     // r[impl iso.verity.check+6]
     // r[impl installer.tui.welcome+8]
@@ -288,7 +291,7 @@ pub enum VerityMessage {
     Error(String),
 }
 
-// r[impl installer.tui.progress+4]
+// r[impl installer.tui.progress+5]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstallPhase {
     Writing,
@@ -577,6 +580,8 @@ impl AppStateBuilder {
             ssh_github_error: None,
             ssh_github_rx: None,
             recovery_passphrase: None,
+            recovery_check_input: String::new(),
+            recovery_check_revealed: false,
             verity_check: if self.verity_active {
                 VerityCheckState::Running
             } else {
@@ -1047,20 +1052,54 @@ impl AppState {
             Screen::Login => Screen::Timezone,
             Screen::LoginTailscale | Screen::LoginSshKeys | Screen::LoginGithub => return,
             Screen::Timezone => Screen::NetworkResults,
-            // r[impl installer.tui.confirmation+8]
-            // r[impl installer.encryption.recovery-passphrase+3]
+            // r[impl installer.tui.confirmation+9]
+            // r[impl installer.encryption.recovery-passphrase+4]
             Screen::NetworkResults => {
-                if self.disk_encryption.is_encrypted() && self.recovery_passphrase.is_none() {
+                if !self.disk_encryption.is_encrypted() {
+                    self.recovery_passphrase = None;
+                } else if self.recovery_passphrase.is_none() {
                     self.recovery_passphrase =
                         Some(crate::encryption::generate_recovery_passphrase());
                 }
                 Screen::Confirmation
             }
-            // r[impl installer.tui.progress+4]
+            // r[impl installer.tui.progress+5]
             Screen::Confirmation => Screen::Installing,
-            Screen::Installing => return,
+            Screen::Installing | Screen::RecoveryCheck => return,
             Screen::Done | Screen::Error(_) => return,
         };
+    }
+
+    // r[impl installer.tui.progress+5]
+    // r[impl installer.tui.recovery-check]
+    pub fn finish_install(&mut self, enrolled_passphrase: Option<String>) {
+        self.recovery_passphrase = enrolled_passphrase;
+        self.recovery_check_input.clear();
+        self.recovery_check_revealed = false;
+        self.screen = if self.recovery_passphrase.is_some() {
+            Screen::RecoveryCheck
+        } else {
+            Screen::Done
+        };
+    }
+
+    // r[impl installer.tui.recovery-check]
+    pub fn submit_recovery_check(&mut self) {
+        if self.recovery_check_revealed {
+            self.recovery_check_revealed = false;
+            self.recovery_check_input.clear();
+            return;
+        }
+        let matches = self
+            .recovery_passphrase
+            .as_deref()
+            .is_some_and(|p| p == self.recovery_check_input);
+        self.recovery_check_input.clear();
+        if matches {
+            self.screen = Screen::Done;
+        } else {
+            self.recovery_check_revealed = true;
+        }
     }
 
     pub fn go_back(&mut self) {
@@ -1447,7 +1486,7 @@ impl AppState {
         "yes"
     }
 
-    // r[impl installer.tui.confirmation+8]
+    // r[impl installer.tui.confirmation+9]
     pub fn is_confirmed(&self) -> bool {
         self.confirm_input
             .trim()
@@ -2082,7 +2121,7 @@ mod tests {
         assert_eq!(state.screen, Screen::LoginGithub);
     }
 
-    // r[verify installer.tui.confirmation+8]
+    // r[verify installer.tui.confirmation+9]
     #[test]
     fn confirmation_requires_explicit_yes() {
         let mut state = make_state();
@@ -2095,7 +2134,7 @@ mod tests {
         assert!(state.is_confirmed());
     }
 
-    // r[verify installer.tui.confirmation+8]
+    // r[verify installer.tui.confirmation+9]
     #[test]
     fn done_and_error_do_not_advance() {
         let mut state = make_state();
@@ -2853,7 +2892,7 @@ mod tests {
         assert_eq!(cfg.unwrap().timezone.as_deref(), Some("Asia/Tokyo"));
     }
 
-    // r[verify installer.tui.progress+4]
+    // r[verify installer.tui.progress+5]
     #[test]
     fn confirmation_advances_to_installing() {
         let mut state = make_state();
@@ -2863,7 +2902,7 @@ mod tests {
         assert_eq!(state.screen, Screen::Installing);
     }
 
-    // r[verify installer.tui.progress+4]
+    // r[verify installer.tui.progress+5]
     #[test]
     fn installing_advance_is_noop() {
         let mut state = make_state();
@@ -2872,7 +2911,7 @@ mod tests {
         assert_eq!(state.screen, Screen::Installing);
     }
 
-    // r[verify installer.tui.progress+4]
+    // r[verify installer.tui.progress+5]
     #[test]
     fn installing_no_go_back() {
         let mut state = make_state();
@@ -3558,5 +3597,21 @@ mod tests {
             state.net_apply_debounce.is_none(),
             "debounce should be cleared after firing"
         );
+    }
+
+    // r[verify installer.encryption.recovery-passphrase+4]
+    #[test]
+    fn passphrase_dropped_when_encryption_turned_off() {
+        let mut state = make_state();
+        state.disk_encryption = DiskEncryption::Keyfile;
+        state.screen = Screen::NetworkResults;
+        state.advance();
+        assert!(state.recovery_passphrase.is_some());
+
+        state.screen = Screen::NetworkResults;
+        state.disk_encryption = DiskEncryption::None;
+        state.advance();
+        assert_eq!(state.screen, Screen::Confirmation);
+        assert!(state.recovery_passphrase.is_none());
     }
 }
