@@ -157,6 +157,10 @@ The official Tailscale apt repository must be configured and preferred.
 r[image.packages.bestool+2]
 bestool version >=1.4.0 must be pre-installed.
 
+r[image.backups.system-logs]
+The image must carry the bestool backup definition of type `system-logs`,
+which backs up `/var/log` through Canopy once the server is enrolled.
+
 r[image.packages.upki]
 upki must be pre-installed from the bes-tools repo, with its periodic refresh
 of certificate revocation data enabled.

@@ -970,6 +970,10 @@ for line in sys.stdin:
 ' < "$rules"
 done
 
+# r[verify image.backups.system-logs]
+check "system-logs backup definition installed" grep -qx 'type = "system-logs"' "$MNT/etc/bestool/backups/system-logs.toml"
+check "system-logs backs up /var/log" grep -qx 'path = "/var/log"' "$MNT/etc/bestool/backups/system-logs.toml"
+
 # r[verify image.packages.bes-tools]
 check "bes-tools signing key installed" test -f "$MNT/etc/apt/keyrings/bes-tools.gpg"
 check "bes-tools apt repo configured" test -f "$MNT/etc/apt/sources.list.d/bes-tools.list"

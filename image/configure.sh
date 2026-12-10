@@ -124,6 +124,11 @@ install -m 644 /tmp/files/52-bes-unattended-upgrades /etc/apt/apt.conf.d/52-bes-
 # ============================================================
 bash /tmp/scripts/setup-bes-tools.sh
 
+# r[impl image.backups.system-logs]: the same definition infra installs, so the
+# logs are backed up as soon as the server is enrolled with Canopy.
+install -d -m 755 /etc/bestool/backups
+install -m 644 /tmp/files/bestool/system-logs.toml /etc/bestool/backups/system-logs.toml
+
 # ============================================================
 # Dracut (replaces initramfs-tools)
 # ============================================================
