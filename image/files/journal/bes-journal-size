@@ -1,0 +1,22 @@
+#!/bin/sh
+# Let the journal use up to a tenth of the file system that holds it
+# (r[image.journal-size]). journald only takes a size, not a share, so the
+# size is worked out here at every boot, and journald is restarted only when
+# it changes: after first-boot disk growth, or a disk grown later.
+set -eu
+
+dir=/var/log/journal
+conf=/etc/systemd/journald.conf.d/60-bes-size.conf
+
+bytes=$(df -B1 --output=size "$dir" | tail -n 1 | tr -d ' ')
+mib=$((bytes / 10 / 1048576))
+want="# Managed by bes-journal-size: a tenth of the file system holding $dir.
+[Journal]
+SystemMaxUse=${mib}M"
+
+if [ "$(cat "$conf" 2>/dev/null || true)" != "$want" ]; then
+    mkdir -p "${conf%/*}"
+    printf '%s\n' "$want" > "$conf"
+    echo "journal limit set to ${mib}M"
+    systemctl restart systemd-journald.service
+fi

@@ -163,6 +163,12 @@ The images do not ship an endpoint security agent.
 BES can enrol Microsoft Defender for Endpoint on servers it manages; otherwise, install your organisation's own.
 BES relies on it in place of file integrity checking (see [HARDENING.md](../HARDENING.md)).
 
+### Logs
+
+The journal is kept on disk across reboots, compressed, and may use up to a tenth of the file system that holds it.
+That limit is worked out at boot, so it follows the disk if it grows.
+`journalctl --disk-usage` shows how much it uses now.
+
 ### Sessions
 
 Idle shells are logged out after 15 minutes at the prompt; a running command is never interrupted.

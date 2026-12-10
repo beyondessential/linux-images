@@ -839,6 +839,10 @@ check "crontab is root-only" bash -c '[ "$(stat -c %a "$1/etc/crontab")" = 600 ]
 check "cron.allow belongs to the crontab group" bash -c '[ "$(chroot "$1" stat -c %G /etc/cron.allow)" = crontab ]' _ "$MNT"
 # r[verify image.hardening.journal]
 check "journal is persistent and compressed" bash -c 'grep -qx "Storage=persistent" "$1" && grep -qx "Compress=yes" "$1" && grep -qx "ForwardToSyslog=no" "$1"' _ "$MNT/etc/systemd/journald.conf.d/50-bes.conf"
+# r[verify image.journal-size]
+check "journal sizing runs at boot" test -L "$MNT/etc/systemd/system/multi-user.target.wants/bes-journal-size.service"
+check "journal sizing script is installed" test -x "$MNT/usr/local/bin/bes-journal-size"
+check "no fixed journal size ships with the image" bash -c '! grep -rqs "^SystemMaxUse=" "$1/etc/systemd/journald.conf" "$1"/etc/systemd/journald.conf.d/' _ "$MNT"
 # r[verify image.hardening.core-dumps]
 check "core dumps are off" grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' "$MNT/etc/security/limits.d/50-bes-coredumps.conf"
 check "core dumps are off in limits.conf too" grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' "$MNT/etc/security/limits.conf"
