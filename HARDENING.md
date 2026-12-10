@@ -16,7 +16,7 @@ and why. Every other rule of the profile is expected to pass.
 | Status | Rules | Meaning |
 |---|---|---|
 | Alternative | 10 | CIS accepts another way, and the images meet the recommendation that way. |
-| Deviation | 30 | The images knowingly do not meet the rule, for the reason given. |
+| Deviation | 29 | The images knowingly do not meet the rule, for the reason given. |
 | Planned | 0 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
@@ -148,16 +148,6 @@ The firewall denies incoming traffic by default but allows outgoing and routed t
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
-### SSH user allow list
-
-- CIS 5.1.4: Limit Users' SSH Access (`sshd_limit_user_access`)
-
-The SSH server does not name the users or groups allowed to log in. Which accounts exist differs per deployment, and a wrong allow list locks out the people who need to get in. Accounts that should not log in have no password and no keys.
-
-**Compensating control:** Root cannot log in over SSH; logins use keys (password login is turned off as the first step of the image guide); failed passwords lock the account.
-
-**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
-
 ### SSH warning banner
 
 - CIS 5.1.5: Enable SSH Warning Banner (`sshd_enable_warning_banner_net`)
@@ -221,7 +211,7 @@ Passwords are not forced to expire. NIST SP 800-63B advises against periodic pas
 
 Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.
 
-**Compensating control:** The deployment's endpoint security agent sends its security telemetry off the server; the journal is kept on disk across reboots.
+**Compensating control:** Where it runs, the deployment's endpoint security agent sends its security telemetry off the server; the journal is kept on disk across reboots. Seedling is gaining log shipping to Canopy, which will cover servers that run it.
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 

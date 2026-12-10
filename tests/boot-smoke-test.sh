@@ -115,6 +115,7 @@ check "a dictionary password fails the rules" bash -c '! echo password1234567 | 
 check "faillock is active for the ubuntu user" faillock --user ubuntu
 # r[verify image.hardening.ssh]
 check "sshd runs with the hardening settings" bash -c 'sshd -T 2>/dev/null | grep -qx "maxauthtries 4"'
+check "sshd only lets ssh-users in" bash -c 'sshd -T 2>/dev/null | grep -qx "allowgroups ssh-users"'
 # r[verify image.hardening.journal]
 check "journal is on disk" test -d /var/log/journal
 # r[verify image.hardening.core-dumps]

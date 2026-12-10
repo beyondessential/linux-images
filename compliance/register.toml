@@ -191,8 +191,9 @@ images cannot name one. Shipping only works once a deployment has a collector
 to send to, with its own certificates.
 """
 compensating = """
-The deployment's endpoint security agent sends its security telemetry off the
-server; the journal is kept on disk across reboots.
+Where it runs, the deployment's endpoint security agent sends its security
+telemetry off the server; the journal is kept on disk across reboots. Seedling
+is gaining log shipping to Canopy, which will cover servers that run it.
 """
 accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
@@ -208,23 +209,6 @@ small finite-field groups. The CIS list predates ML-KEM: setting it would turn
 post-quantum key exchange off, a step backwards.
 """
 compensating = "The OpenSSH default list contains only strong algorithms."
-accepted_by = "Félix Saparelli"
-review_by = 2027-12-31
-
-[[entry]]
-title = "SSH user allow list"
-rules = ["sshd_limit_user_access"]
-status = "deviation"
-reason = """
-The SSH server does not name the users or groups allowed to log in. Which
-accounts exist differs per deployment, and a wrong allow list locks out the
-people who need to get in. Accounts that should not log in have no password
-and no keys.
-"""
-compensating = """
-Root cannot log in over SSH; logins use keys (password login is turned off as
-the first step of the image guide); failed passwords lock the account.
-"""
 accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 

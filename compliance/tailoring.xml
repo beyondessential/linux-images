@@ -34,7 +34,6 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_url" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_server_tls" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_use_strong_kex" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_limit_user_access" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_kernel_module_usb-storage_disabled" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_ip_forward" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_all_forwarding" selected="false" />
@@ -131,9 +130,6 @@
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sshd_use_strong_kex">
       <xccdf:remark>deviation: The SSH server keeps the OpenSSH default key exchange list, which starts with post-quantum hybrids (ML-KEM and NTRU Prime with X25519) and has no SHA-1 or small finite-field groups. The CIS list predates ML-KEM: setting it would turn post-quantum key exchange off, a step backwards.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sshd_limit_user_access">
-      <xccdf:remark>deviation: The SSH server does not name the users or groups allowed to log in. Which accounts exist differs per deployment, and a wrong allow list locks out the people who need to get in. Accounts that should not log in have no password and no keys.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_kernel_module_usb-storage_disabled">
       <xccdf:remark>deviation: USB storage stays available. Pi images boot from USB drives, and operators use USB drives on site to install, recover and move data where the network cannot.</xccdf:remark>

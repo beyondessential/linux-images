@@ -101,6 +101,10 @@ Once a key works, turn password login off:
 3. Keep your session open, and check that a new key login works before you log out.
 
 Password login at the console keeps working, for break-glass access.
+
+Only members of the `ssh-users` group can log in over SSH, and `ubuntu` is one.
+To let another account in, add it to the group: `sudo usermod -aG ssh-users <account>`.
+RSA keys must be at least 3072 bits; Ed25519 keys are the better choice.
 Remote access over Tailscale SSH does not use passwords either.
 
 #### Set a boot loader password (metal and cloud images)

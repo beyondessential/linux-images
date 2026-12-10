@@ -485,6 +485,12 @@ rm -f /etc/cron.deny /etc/at.deny
 mkdir -p /etc/systemd/journald.conf.d
 install -m 644 /tmp/files/hardening/50-bes-journald.conf /etc/systemd/journald.conf.d/50-bes.conf
 
+# r[impl image.hardening.optical-drives]: cloud instances may receive their
+# cloud-init data on a virtual CD, so only metal and Pi images turn it off.
+if [ "$VARIANT" != cloud ]; then
+    install -m 644 /tmp/files/hardening/bes-no-optical.conf /etc/modprobe.d/bes-no-optical.conf
+fi
+
 # r[impl image.hardening.core-dumps]
 install -m 644 /tmp/files/hardening/50-bes-coredumps.conf /etc/security/limits.d/50-bes-coredumps.conf
 grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' /etc/security/limits.conf \
@@ -525,6 +531,9 @@ systemctl enable grow-root-filesystem.service
 if ! id -u ubuntu &>/dev/null; then
     useradd -m -s /bin/bash -G sudo ubuntu
 fi
+# r[impl image.hardening.ssh]: the accounts that may log in over SSH.
+groupadd --system ssh-users
+usermod -aG ssh-users ubuntu
 if [ "$VARIANT" = "cloud" ]; then
     # An expired password makes PAM demand a change on every session, even ones
     # that never used a password (key-based SSH, Tailscale SSH), which locks the

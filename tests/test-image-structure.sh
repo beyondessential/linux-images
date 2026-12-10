@@ -821,6 +821,14 @@ check "SSH allows 4 authentication attempts" grep -qx "MaxAuthTries 4" "$MNT/etc
 check "SSH offers only SHA-2 MACs" bash -c '! grep "^MACs" "$1" | grep -qiE "sha1|md5|umac"' _ "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
 check "SSH configuration is root-only" bash -c '[ "$(stat -c %a "$1/etc/ssh/sshd_config")" = 600 ] && ! find "$1/etc/ssh/sshd_config.d" -name "*.conf" ! -perm 600 | grep -q .' _ "$MNT"
 check "SSH configuration parses with the hardening settings" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -qx "maxauthtries 4"' _ "$MNT"
+check "SSH logins are limited to ssh-users" bash -c 'grep -qx "AllowGroups ssh-users" "$1/etc/ssh/sshd_config.d/10-bes-hardening.conf" && chroot "$1" id -nG ubuntu | grep -qw ssh-users' _ "$MNT"
+check "SSH refuses short RSA keys" grep -qx "RequiredRSASize 3072" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+# r[verify image.hardening.optical-drives]
+if [ "$VARIANT" = cloud ]; then
+    check "cloud images keep optical drives" test ! -e "$MNT/etc/modprobe.d/bes-no-optical.conf"
+else
+    check "optical drive drivers are off" grep -qx "install sr_mod /bin/false" "$MNT/etc/modprobe.d/bes-no-optical.conf"
+fi
 # r[verify image.hardening.cron]
 check "only root may use cron and at" bash -c '[ "$(cat "$1/etc/cron.allow")" = root ] && [ "$(cat "$1/etc/at.allow")" = root ]' _ "$MNT"
 check "crontab is root-only" bash -c '[ "$(stat -c %a "$1/etc/crontab")" = 600 ] && [ "$(stat -c %a "$1/etc/cron.daily")" = 700 ]' _ "$MNT"
