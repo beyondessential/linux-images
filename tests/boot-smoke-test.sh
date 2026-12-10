@@ -113,6 +113,20 @@ check "a short password fails the rules" bash -c '! echo shortpw | pwscore'
 check "a dictionary password fails the rules" bash -c '! echo password1234567 | pwscore'
 # r[verify image.hardening.lockout]
 check "faillock is active for the ubuntu user" faillock --user ubuntu
+# r[verify image.hardening.ssh]
+check "sshd runs with the hardening settings" bash -c 'sshd -T 2>/dev/null | grep -qx "maxauthtries 4"'
+check "sshd only lets ssh-users in" bash -c 'sshd -T 2>/dev/null | grep -qx "allowgroups ssh-users"'
+# r[verify image.credentials.host-key-regen]
+check "ECDSA host key is P-384" bash -c 'ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub | grep -q "^384 "'
+check "RSA host key is 3072 bits" bash -c 'ssh-keygen -lf /etc/ssh/ssh_host_rsa_key.pub | grep -q "^3072 "'
+# r[verify image.hardening.journal]
+check "journal is on disk" test -d /var/log/journal
+# r[verify image.hardening.core-dumps]
+check "core dump limit is zero for users" bash -c '[ "$(runuser -l ubuntu -c "ulimit -Hc")" = 0 ]'
+# r[verify image.firewall.loopback]
+check "ufw lists the loopback rules" bash -c 'ufw status verbose | grep -qE "^Anywhere on lo +ALLOW IN +Anywhere" && ufw status verbose | grep -qE "^Anywhere \(v6\) +DENY IN +::1"'
+# r[verify image.firewall.kernel-settings]
+check "martian packets are logged after ufw starts" bash -c '[ "$(sysctl -n net.ipv4.conf.all.log_martians)" = 1 ]'
 # r[verify image.packages.security-updates]
 check "automatic upgrades are scheduled" systemctl is-enabled apt-daily-upgrade.timer
 check "automatic upgrades are on" bash -c 'apt-config dump APT::Periodic::Unattended-Upgrade | grep -q "\"1\""'

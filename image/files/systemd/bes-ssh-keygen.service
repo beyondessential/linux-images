@@ -1,11 +1,18 @@
 [Unit]
 Description=Generate SSH host keys
 ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
+After=cloud-init.service
 Before=ssh.service
 
 [Service]
 Type=oneshot
-ExecStart=ssh-keygen -A
+# r[image.credentials.host-key-regen]: ECDSA P-384 and RSA 3072 rather than
+# ssh-keygen -A's P-256. The Ed25519 key is made last, so that a failure
+# leaves the condition above true and the next boot tries again.
+ExecStart=/bin/sh -c 'rm -f /etc/ssh/ssh_host_ecdsa_key /etc/ssh/ssh_host_ecdsa_key.pub /etc/ssh/ssh_host_rsa_key /etc/ssh/ssh_host_rsa_key.pub'
+ExecStart=ssh-keygen -q -t ecdsa -b 384 -N "" -f /etc/ssh/ssh_host_ecdsa_key
+ExecStart=ssh-keygen -q -t rsa -b 3072 -N "" -f /etc/ssh/ssh_host_rsa_key
+ExecStart=ssh-keygen -q -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key
 RemainAfterExit=yes
 
 [Install]

@@ -65,6 +65,31 @@ oscap xccdf eval \
   /mnt/scan/ssg-ubuntu2404-ds.xml > /mnt/scan/oscap.log 2>&1
 rc=$?
 
+# What sits behind the rules that judge the running system rather than the
+# image's files, so a reader of the CI log can tell a real finding from an
+# artefact of the scan.
+{
+  prune='( -path /proc -o -path /sys -o -path /mnt/scan -o -path /run/user ) -prune -o'
+  echo "## Files without a known owner or group"
+  # shellcheck disable=SC2086
+  find / $prune \( -nouser -o -nogroup \) -print 2>/dev/null | head -50
+  echo "## World-writable files"
+  # shellcheck disable=SC2086
+  find / $prune -type f -perm -0002 -print 2>/dev/null | head -50
+  echo "## Log files readable by others or writable by the group"
+  find /var/log -type f -perm /0137 -printf '%m %u:%g %p\n' 2>/dev/null | head -50
+  echo "## User start-up files more open than 0740"
+  find /root /home -maxdepth 2 -name '.*' -type f -perm /0037 -printf '%m %p\n' 2>/dev/null | head -50
+  echo "## AppArmor"
+  aa-status 2>&1 | head -20
+  echo "## Firewall"
+  ufw status verbose 2>&1 | head -30
+  echo "## Listening sockets"
+  ss -Htulpn 2>&1 | head -30
+  echo "## Time sources"
+  grep -rhE '^(pool|server|sourcedir)' /etc/chrony 2>&1 | head
+} > /mnt/scan/findings.txt 2>&1
+
 # oscap exits 0 when every rule passed and 2 when some failed; anything else
 # means the evaluation itself did not complete.
 case "$rc" in

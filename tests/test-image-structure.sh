@@ -815,6 +815,47 @@ check "faillock checks before authentication" grep -qE '^auth\s+requisite\s+pam_
 check "faillock records failures" grep -qE '^auth\s+\[default=die\]\s+pam_faillock\.so authfail' "$MNT/etc/pam.d/common-auth"
 check "faillock is in the account stack" grep -qE '^account\s+required\s+pam_faillock\.so' "$MNT/etc/pam.d/common-account"
 
+# r[verify image.hardening.ssh]
+check "SSH hardening drop-in is read first" test -f "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+check "SSH allows 4 authentication attempts" grep -qx "MaxAuthTries 4" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+check "SSH offers only SHA-2 MACs" bash -c '! grep "^MACs" "$1" | grep -qiE "sha1|md5|umac"' _ "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+check "SSH configuration is root-only" bash -c '[ "$(stat -c %a "$1/etc/ssh/sshd_config")" = 600 ] && ! find "$1/etc/ssh/sshd_config.d" -name "*.conf" ! -perm 600 | grep -q .' _ "$MNT"
+check "SSH configuration parses with the hardening settings" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -qx "maxauthtries 4"' _ "$MNT"
+check "SSH logins are limited to ssh-users" bash -c 'grep -qx "AllowGroups ssh-users" "$1/etc/ssh/sshd_config.d/10-bes-hardening.conf" && chroot "$1" id -nG ubuntu | grep -qw ssh-users' _ "$MNT"
+check "SSH refuses short RSA keys" grep -qx "RequiredRSASize 3072" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+check "SSH refuses P-256 and P-521 keys" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -E "^(pubkeyacceptedalgorithms|hostkeyalgorithms) " > "$2" && [ "$(wc -l < "$2")" = 2 ] && ! grep -qE "nistp256|nistp521" "$2"' _ "$MNT" "$(mktemp)"
+check "cloud-init makes no host keys" grep -qx "ssh_genkeytypes: \[\]" "$MNT/etc/cloud/cloud.cfg.d/90-bes-ssh-keys.cfg"
+check "host keys are made after cloud-init" grep -qx "After=cloud-init.service" "$MNT/etc/systemd/system/bes-ssh-keygen.service"
+check "host keys are made as P-384 and RSA 3072" bash -c 'grep -q -- "-t ecdsa -b 384" "$1" && grep -q -- "-t rsa -b 3072" "$1" && ! grep -q "^ExecStart=.*ssh-keygen -A" "$1"' _ "$MNT/etc/systemd/system/bes-ssh-keygen.service"
+# r[verify image.hardening.optical-drives]
+if [ "$VARIANT" = cloud ]; then
+    check "cloud images keep optical drives" test ! -e "$MNT/etc/modprobe.d/bes-no-optical.conf"
+else
+    check "optical drive drivers are off" grep -qx "install sr_mod /bin/false" "$MNT/etc/modprobe.d/bes-no-optical.conf"
+fi
+# r[verify image.hardening.cron]
+check "only root may use cron and at" bash -c '[ "$(cat "$1/etc/cron.allow")" = root ] && [ "$(cat "$1/etc/at.allow")" = root ]' _ "$MNT"
+check "crontab is root-only" bash -c '[ "$(stat -c %a "$1/etc/crontab")" = 600 ] && [ "$(stat -c %a "$1/etc/cron.daily")" = 700 ]' _ "$MNT"
+check "cron.allow belongs to the crontab group" bash -c '[ "$(chroot "$1" stat -c %G /etc/cron.allow)" = crontab ]' _ "$MNT"
+# r[verify image.hardening.journal]
+check "journal is persistent and compressed" bash -c 'grep -qx "Storage=persistent" "$1" && grep -qx "Compress=yes" "$1" && grep -qx "ForwardToSyslog=no" "$1"' _ "$MNT/etc/systemd/journald.conf.d/50-bes.conf"
+# r[verify image.hardening.core-dumps]
+check "core dumps are off" grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' "$MNT/etc/security/limits.d/50-bes-coredumps.conf"
+check "core dumps are off in limits.conf too" grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' "$MNT/etc/security/limits.conf"
+# r[verify image.firewall.loopback]
+check "ufw accepts loopback traffic" bash -c 'grep -q "^### tuple ### allow any any 0.0.0.0/0 any 0.0.0.0/0 in_lo$" "$1/etc/ufw/user.rules" && grep -q "^### tuple ### allow any any ::/0 any ::/0 out_lo$" "$1/etc/ufw/user6.rules"' _ "$MNT"
+check "ufw drops spoofed loopback sources" bash -c 'grep -q -- "-s 127.0.0.0/8 -j DROP" "$1/etc/ufw/user.rules" && grep -q -- "-s ::1 -j DROP" "$1/etc/ufw/user6.rules"' _ "$MNT"
+# r[verify image.firewall.kernel-settings]
+check "ufw keeps martian logging on" grep -qx "net/ipv4/conf/all/log_martians=1" "$MNT/etc/ufw/sysctl.conf"
+# r[verify image.hardening.su]
+check "su requires the empty sugroup" bash -c 'grep -q "^auth[[:space:]]*required[[:space:]]*pam_wheel.so use_uid group=sugroup" "$1/etc/pam.d/su" && [ -z "$(chroot "$1" getent group sugroup | cut -d: -f4)" ]' _ "$MNT"
+# r[verify image.hardening.empty-passwords]
+check "no empty passwords, even after pam-auth-update" bash -c '! grep -q nullok "$1/etc/pam.d/common-auth" "$1/usr/share/pam-configs/unix"' _ "$MNT"
+# r[verify image.hardening.user-files]
+check "user start-up files are not readable by others" bash -c '! find "$1/etc/skel" "$1/home" "$1/root" -maxdepth 2 -name ".*" -type f -perm /0004 | grep -q .' _ "$MNT"
+# r[verify image.hardening.kernel-parameters]
+check "martian packets are logged" grep -qx "net.ipv4.conf.all.log_martians = 1" "$MNT/etc/sysctl.d/99-bes-hardening.conf"
+
 # r[verify image.packages.security-updates]
 check "unattended-upgrades is installed" bash -c 'chroot "$1" dpkg-query -W -f="\${Status}" unattended-upgrades | grep -qx "install ok installed"' _ "$MNT"
 check "security updates are enabled" grep -qF 'APT::Periodic::Unattended-Upgrade "1";' "$MNT/etc/apt/apt.conf.d/20auto-upgrades"

@@ -53,6 +53,16 @@ The rsync client is used for maintenance and data moves, so the package stays
 and the daemon is masked instead (service_rsyncd_disabled, which passes).
 """
 
+[[entry]]
+title = "Logging daemon"
+rules = ["package_rsyslog_installed"]
+status = "alternative"
+reason = """
+CIS accepts either journald or rsyslog as the system's log store. The images
+use journald alone, kept on disk and compressed; rsyslog would only keep a
+second copy of the same messages.
+"""
+
 # ------------------------------------------------------------------ deviations
 
 [[entry]]
@@ -65,8 +75,8 @@ password changes, which lead people to weaker, predictable passwords. A
 password is changed when there is a reason to believe it is compromised.
 """
 compensating = """
-Password quality and lockout rules (planned below); remote access by SSH key or
-Tailscale SSH rather than password.
+Password quality and lockout rules; remote access by SSH key or Tailscale SSH
+rather than password.
 """
 accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
@@ -95,7 +105,7 @@ without a password.
 """
 compensating = """
 Root login is disabled; access is by SSH key or Tailscale SSH with identity
-from the tailnet; sudo use is logged (planned below).
+from the tailnet; sudo use is logged.
 """
 accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
@@ -106,8 +116,8 @@ rules = ["grub2_password", "grub2_uefi_password"]
 status = "deviation"
 reason = """
 The images are public, so they cannot carry a boot loader password that is
-secret. The ISO installer will set a random one per install, and the image
-guide will give a step for setting one on images written directly to disk.
+secret. The image guide gives the steps for setting one after install
+("Hardening a fresh install"); the ISO installer does not set one yet.
 """
 compensating = "Full-disk encryption on metal and Pi images."
 accepted_by = "Félix Saparelli"
@@ -166,3 +176,145 @@ accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 
 # --------------------------------------------------------------------- planned
+
+[[entry]]
+title = "Remote log collection"
+rules = [
+    "package_systemd-journal-remote_installed",
+    "systemd_journal_upload_url",
+    "systemd_journal_upload_server_tls",
+]
+status = "deviation"
+reason = """
+Logs are not shipped to a central log server: deployments have none, and the
+images cannot name one. Shipping only works once a deployment has a collector
+to send to, with its own certificates.
+"""
+compensating = """
+Where it runs, the deployment's endpoint security agent sends its security
+telemetry off the server; the journal is kept on disk across reboots. Seedling
+is gaining log shipping to Canopy, which will cover servers that run it.
+"""
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "SSH key exchange algorithms"
+rules = ["sshd_use_strong_kex"]
+status = "deviation"
+reason = """
+The SSH server keeps the OpenSSH default key exchange list, which starts with
+post-quantum hybrids (ML-KEM and NTRU Prime with X25519) and has no SHA-1 or
+small finite-field groups. The CIS list predates ML-KEM: setting it would turn
+post-quantum key exchange off, a step backwards.
+"""
+compensating = "The OpenSSH default list contains only strong algorithms."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "USB storage"
+rules = ["kernel_module_usb-storage_disabled"]
+status = "deviation"
+reason = """
+USB storage stays available. Pi images boot from USB drives, and operators use
+USB drives on site to install, recover and move data where the network cannot.
+"""
+compensating = "Full-disk encryption on metal and Pi images; the endpoint security agent."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Forwarding and IPv6 router advertisements"
+rules = [
+    "sysctl_net_ipv4_ip_forward",
+    "sysctl_net_ipv6_conf_all_forwarding",
+    "sysctl_net_ipv6_conf_all_accept_ra",
+    "sysctl_net_ipv6_conf_default_accept_ra",
+]
+status = "deviation"
+reason = """
+Forwarding is on: containers reach the network through it, and so do Tailscale
+subnet routing and the NAT64 gateway of Seedling. Router advertisements are
+accepted because they carry the IPv6 default route on most networks the
+servers join.
+"""
+compensating = """
+The host firewall denies incoming traffic by default; source routing and
+ICMP redirects are refused.
+"""
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Firewall default policy"
+rules = ["set_ufw_default_rule"]
+status = "deviation"
+reason = """
+The firewall denies incoming traffic by default but allows outgoing and routed
+traffic. Servers reach package, sync and time services out of the building, and
+containers and Tailscale need routed traffic; per-destination outbound rules
+would break whenever a service moves.
+"""
+compensating = "Incoming traffic is denied by default; the endpoint security agent."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Firewall rules for every open port"
+rules = ["ufw_rules_for_open_ports"]
+status = "deviation"
+reason = """
+Three listening sockets have no firewall rule of their own: the local DNS
+resolver on 127.0.0.54 (the check only recognises 127.0.0.1 as local), the
+DHCP client, and Tailscale's own encrypted transport, which connects outwards
+and works without an incoming rule. Without a rule, incoming traffic to them
+is denied.
+"""
+compensating = "The firewall denies incoming traffic that no rule allows."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Time sources"
+rules = ["chronyd_configure_pool_and_server"]
+status = "deviation"
+reason = """
+chrony uses Ubuntu's time servers over NTS, which authenticates the time,
+configured in /etc/chrony/sources.d. The check only looks for unauthenticated
+pool.ntp.org entries in chrony.conf itself.
+"""
+compensating = "Time comes from authenticated (NTS) sources."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Package log permissions"
+rules = ["permissions_local_var_log"]
+status = "deviation"
+reason = """
+The apt, dpkg and unattended-upgrades logs are readable by every local user,
+as Ubuntu creates them. They list package names and versions, which any local
+user can already read from the package database; the other logs meet the rule.
+"""
+compensating = "None needed: the logs hold nothing that is not already readable."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "AppArmor profiles in unconfined mode"
+rules = ["all_apparmor_profiles_in_enforce_complain_mode"]
+status = "deviation"
+reason = """
+Ubuntu ships some AppArmor profiles in its unconfined mode on purpose: they
+exist to let named programs (browsers, sandboxes, container tools) create user
+namespaces, which Ubuntu otherwise restricts. Switching them to complain or
+enforce mode would confine programs those profiles were never written to
+confine, and break them.
+"""
+compensating = """
+Every other loaded profile enforces; unprivileged user namespaces stay
+restricted to the programs those profiles name.
+"""
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31

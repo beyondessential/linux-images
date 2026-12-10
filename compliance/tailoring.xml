@@ -14,6 +14,7 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_timesyncd_installed" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_service_chronyd_disabled" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_rsync_removed" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_rsyslog_installed" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_maximum_age_login_defs" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_account_disable_post_pw_expiration" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_enable_warning_banner_net" selected="false" />
@@ -29,6 +30,20 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ucredit" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_lcredit" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ocredit" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_systemd-journal-remote_installed" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_url" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_server_tls" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_use_strong_kex" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_kernel_module_usb-storage_disabled" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_ip_forward" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_all_forwarding" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_all_accept_ra" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_default_accept_ra" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_set_ufw_default_rule" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_ufw_rules_for_open_ports" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_chronyd_configure_pool_and_server" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_permissions_local_var_log" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_all_apparmor_profiles_in_enforce_complain_mode" selected="false" />
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_ufw_removed">
       <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
     </xccdf:refine-rule>
@@ -56,6 +71,9 @@
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_rsync_removed">
       <xccdf:remark>alternative: CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is masked instead (service_rsyncd_disabled, which passes).</xccdf:remark>
     </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_rsyslog_installed">
+      <xccdf:remark>alternative: CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages.</xccdf:remark>
+    </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_maximum_age_login_defs">
       <xccdf:remark>deviation: Passwords are not forced to expire. NIST SP 800-63B advises against periodic password changes, which lead people to weaker, predictable passwords. A password is changed when there is a reason to believe it is compromised.</xccdf:remark>
     </xccdf:refine-rule>
@@ -69,10 +87,10 @@
       <xccdf:remark>deviation: The login user has passwordless sudo. Asking for the login password again protects nothing when that password is the secret an attacker has, and the intended access paths (SSH keys, Tailscale SSH) authenticate the person without a password.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_grub2_password">
-      <xccdf:remark>deviation: The images are public, so they cannot carry a boot loader password that is secret. The ISO installer will set a random one per install, and the image guide will give a step for setting one on images written directly to disk.</xccdf:remark>
+      <xccdf:remark>deviation: The images are public, so they cannot carry a boot loader password that is secret. The image guide gives the steps for setting one after install ("Hardening a fresh install"); the ISO installer does not set one yet.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_grub2_uefi_password">
-      <xccdf:remark>deviation: The images are public, so they cannot carry a boot loader password that is secret. The ISO installer will set a random one per install, and the image guide will give a step for setting one on images written directly to disk.</xccdf:remark>
+      <xccdf:remark>deviation: The images are public, so they cannot carry a boot loader password that is secret. The image guide gives the steps for setting one after install ("Hardening a fresh install"); the ISO installer does not set one yet.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_aide_installed">
       <xccdf:remark>deviation: AIDE file integrity checking is left to the endpoint security agent that each deployment runs (Microsoft Defender for Endpoint, or the partner's own), which watches file changes continuously rather than on a schedule.</xccdf:remark>
@@ -100,6 +118,48 @@
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ocredit">
       <xccdf:remark>deviation: Passwords are not required to contain digits, upper and lower case letters and symbols. NIST SP 800-63B advises against composition rules: they push people towards predictable passwords such as "Password1!" and add little strength. Length and a dictionary check do the work instead.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_systemd-journal-remote_installed">
+      <xccdf:remark>deviation: Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_url">
+      <xccdf:remark>deviation: Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_server_tls">
+      <xccdf:remark>deviation: Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sshd_use_strong_kex">
+      <xccdf:remark>deviation: The SSH server keeps the OpenSSH default key exchange list, which starts with post-quantum hybrids (ML-KEM and NTRU Prime with X25519) and has no SHA-1 or small finite-field groups. The CIS list predates ML-KEM: setting it would turn post-quantum key exchange off, a step backwards.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_kernel_module_usb-storage_disabled">
+      <xccdf:remark>deviation: USB storage stays available. Pi images boot from USB drives, and operators use USB drives on site to install, recover and move data where the network cannot.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_ip_forward">
+      <xccdf:remark>deviation: Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_all_forwarding">
+      <xccdf:remark>deviation: Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_all_accept_ra">
+      <xccdf:remark>deviation: Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_default_accept_ra">
+      <xccdf:remark>deviation: Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_set_ufw_default_rule">
+      <xccdf:remark>deviation: The firewall denies incoming traffic by default but allows outgoing and routed traffic. Servers reach package, sync and time services out of the building, and containers and Tailscale need routed traffic; per-destination outbound rules would break whenever a service moves.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_ufw_rules_for_open_ports">
+      <xccdf:remark>deviation: Three listening sockets have no firewall rule of their own: the local DNS resolver on 127.0.0.54 (the check only recognises 127.0.0.1 as local), the DHCP client, and Tailscale's own encrypted transport, which connects outwards and works without an incoming rule. Without a rule, incoming traffic to them is denied.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_chronyd_configure_pool_and_server">
+      <xccdf:remark>deviation: chrony uses Ubuntu's time servers over NTS, which authenticates the time, configured in /etc/chrony/sources.d. The check only looks for unauthenticated pool.ntp.org entries in chrony.conf itself.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_permissions_local_var_log">
+      <xccdf:remark>deviation: The apt, dpkg and unattended-upgrades logs are readable by every local user, as Ubuntu creates them. They list package names and versions, which any local user can already read from the package database; the other logs meet the rule.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_all_apparmor_profiles_in_enforce_complain_mode">
+      <xccdf:remark>deviation: Ubuntu ships some AppArmor profiles in its unconfined mode on purpose: they exist to let named programs (browsers, sandboxes, container tools) create user namespaces, which Ubuntu otherwise restricts. Switching them to complain or enforce mode would confine programs those profiles were never written to confine, and break them.</xccdf:remark>
     </xccdf:refine-rule>
   </xccdf:Profile>
 </xccdf:Tailoring>

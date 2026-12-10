@@ -446,6 +446,9 @@ cat > /etc/ssh/sshd_config.d/50-bes-no-root.conf << 'EOF'
 PermitRootLogin no
 EOF
 
+# r[impl image.hardening.ssh]
+install -m 600 /tmp/files/hardening/10-bes-sshd.conf /etc/ssh/sshd_config.d/10-bes-hardening.conf
+
 # r[impl image.credentials.ssh-password-auth]
 if [ "$VARIANT" = "cloud" ]; then
     cat > /etc/ssh/sshd_config.d/50-bes-password-auth.conf << 'EOF'
@@ -457,10 +460,61 @@ PasswordAuthentication yes
 EOF
 fi
 systemctl enable ssh
+# r[impl image.hardening.ssh]: the server's configuration is readable by root only.
+chmod 600 /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf
 
 # r[impl image.credentials.host-key-regen]
 install -m 644 /tmp/files/systemd/bes-ssh-keygen.service /etc/systemd/system/bes-ssh-keygen.service
 systemctl enable bes-ssh-keygen.service
+
+# ============================================================
+# Scheduled jobs, logs, core dumps, su
+# ============================================================
+# r[impl image.hardening.cron]: only root schedules jobs, and only root can
+# read the system's job definitions.
+chmod 600 /etc/crontab
+chmod 700 /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly
+for f in /etc/cron.allow /etc/at.allow; do
+    echo root > "$f"
+    chmod 640 "$f"
+done
+chgrp crontab /etc/cron.allow
+rm -f /etc/cron.deny /etc/at.deny
+
+# r[impl image.hardening.journal]
+mkdir -p /etc/systemd/journald.conf.d
+install -m 644 /tmp/files/hardening/50-bes-journald.conf /etc/systemd/journald.conf.d/50-bes.conf
+
+# r[impl image.hardening.optical-drives]: cloud instances may receive their
+# cloud-init data on a virtual CD, so only metal and Pi images turn it off.
+if [ "$VARIANT" != cloud ]; then
+    install -m 644 /tmp/files/hardening/bes-no-optical.conf /etc/modprobe.d/bes-no-optical.conf
+fi
+
+# r[impl image.hardening.core-dumps]
+install -m 644 /tmp/files/hardening/50-bes-coredumps.conf /etc/security/limits.d/50-bes-coredumps.conf
+grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' /etc/security/limits.conf \
+    || printf '*\thard\tcore\t0\n' >> /etc/security/limits.conf
+
+# r[impl image.hardening.su]: su is refused to everyone (sudo is the way to
+# change user), through a group that has no members.
+groupadd --system sugroup
+sed -i '0,/^auth[[:space:]]\+sufficient[[:space:]]\+pam_rootok.so/s//&\nauth       required   pam_wheel.so use_uid group=sugroup/' /etc/pam.d/su
+grep -q '^auth[[:space:]]*required[[:space:]]*pam_wheel.so use_uid group=sugroup' /etc/pam.d/su || { echo "pam_wheel was not added to /etc/pam.d/su" >&2; exit 1; }
+
+# r[impl image.hardening.empty-passwords]: no account can log in with an empty
+# password. The profile is edited as well as the generated file, so that a
+# later pam-auth-update keeps the change.
+sed -i 's/[[:space:]]nullok\b//' /usr/share/pam-configs/unix /etc/pam.d/common-auth /etc/pam.d/common-password
+! grep -q nullok /etc/pam.d/common-auth || { echo "nullok is still in common-auth" >&2; exit 1; }
+
+# r[impl image.hardening.user-files]: start-up files of new and existing users
+# are not readable by others.
+for d in /etc/skel /root /home/*; do
+    for f in "$d"/.bashrc "$d"/.profile "$d"/.bash_logout; do
+        [ -f "$f" ] && chmod 640 "$f"
+    done
+done
 
 # ============================================================
 # Disk growth service
@@ -477,6 +531,9 @@ systemctl enable grow-root-filesystem.service
 if ! id -u ubuntu &>/dev/null; then
     useradd -m -s /bin/bash -G sudo ubuntu
 fi
+# r[impl image.hardening.ssh]: the accounts that may log in over SSH.
+groupadd --system ssh-users
+usermod -aG ssh-users ubuntu
 if [ "$VARIANT" = "cloud" ]; then
     # An expired password makes PAM demand a change on every session, even ones
     # that never used a password (key-based SSH, Tailscale SSH), which locks the
@@ -539,6 +596,13 @@ else
 create_hostname_file: false
 EOF
 fi
+
+# r[impl image.credentials.host-key-regen]: cloud-init deletes the host keys on
+# an instance's first boot but makes none, so bes-ssh-keygen (ordered after it)
+# makes them with the key types the image requires.
+cat > /etc/cloud/cloud.cfg.d/90-bes-ssh-keys.cfg << 'EOF'
+ssh_genkeytypes: []
+EOF
 
 # Allow the default user to sudo without password (cloud-init default)
 cat > /etc/sudoers.d/90-cloud-init-users << 'EOF'

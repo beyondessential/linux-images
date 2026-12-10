@@ -493,6 +493,50 @@ After 4 consecutive failed password authentications, an account must be
 refused for 900 seconds. Authentication that does not use the account's
 password, such as SSH keys, must not count towards the limit.
 
+r[image.hardening.ssh]
+The SSH server must refuse host-based and `.rhosts` authentication, empty
+passwords and environment variables passed by the client. It must log at the
+INFO level; give a client 60 seconds to authenticate; allow 4 authentication
+attempts per connection, 10 sessions per connection and at most 10
+unauthenticated connections before it starts refusing them (refusing them all
+at 60); and drop a client that has not answered for 15 minutes. It must offer
+only authenticated ciphers or counter mode ciphers, and only SHA-2 MACs. It
+must accept only these key types, for users and for its own host keys: ECDSA
+P-384, RSA of 3072 bits or more, and Ed25519 (for users, also Ed25519 FIDO
+security keys). Ed25519 is accepted as a transition measure, until the
+server's SSH supports hybrid post-quantum keys; ECDSA P-256 and P-521 are
+refused. Only members of the `ssh-users`
+group may log in, and the `ubuntu` account must be a member. Its
+configuration must be readable by root only, and must take precedence over
+any later drop-in that sets the same options.
+
+r[image.hardening.cron]
+Only root may schedule jobs with cron or at, and only root may read the
+system's job definitions.
+
+r[image.hardening.journal]
+The journal must be kept across reboots and compressed, and must not be
+copied to a syslog daemon.
+
+r[image.hardening.optical-drives]
+Metal and Pi images must not load drivers for optical drives. Cloud images
+keep them, since a platform may deliver instance data on a virtual CD.
+
+r[image.hardening.core-dumps]
+Processes must not write core dumps.
+
+r[image.hardening.su]
+No user may use `su` to become another user; root may. Changing user is done
+with sudo, which is logged.
+
+r[image.hardening.empty-passwords]
+No account may log in with an empty password, including after the PAM
+configuration is regenerated.
+
+r[image.hardening.user-files]
+The shell start-up files of every user, and those copied to new users, must
+not be readable by others.
+
 ## Firewall
 
 r[image.firewall.policy]
@@ -509,6 +553,17 @@ allowed.
 
 r[image.firewall.enabled]
 UFW must be force-enabled during image configuration.
+
+r[image.firewall.loopback]
+UFW must accept all traffic on the loopback interface, in both directions, and
+must drop incoming traffic from a loopback address (`127.0.0.0/8`, `::1`) that
+arrives on any other interface. These rules must be stored as UFW rules, so
+that `ufw status` lists them.
+
+r[image.firewall.kernel-settings]
+Starting UFW must not undo a kernel setting that
+r[image.hardening.kernel-parameters] requires: in particular, martian packets
+must stay logged.
 
 r[image.firewall.manageable]
 The firewall rules shipped in the image must be stored in the form UFW itself
@@ -654,7 +709,9 @@ r[image.credentials.host-key-regen]
 A service must be installed and enabled that regenerates SSH host keys on
 first boot when they are missing. The service must run before the SSH
 daemon starts and must be conditioned on a host key file not existing so
-that it is a no-op on subsequent boots.
+that it is a no-op on subsequent boots. It must make an Ed25519 key, an ECDSA
+P-384 key and an RSA key of 3072 bits, and no other first-boot step may make
+host keys of other types.
 
 ## Cloud-Init
 
