@@ -776,6 +776,8 @@ check "PAM sessions get umask 027" grep -qE "^UMASK[[:space:]]+027$" "$MNT/etc/l
 # r[verify image.hardening.sudo]
 check "sudo uses a pseudo-terminal" grep -qxF "Defaults use_pty" "$MNT/etc/sudoers.d/50-bes-sudo"
 check "sudo logs to /var/log/sudo.log" grep -qxF "Defaults logfile=/var/log/sudo.log" "$MNT/etc/sudoers.d/50-bes-sudo"
+check "sudo keeps umask 022" grep -qxF "Defaults umask=0022" "$MNT/etc/sudoers.d/50-bes-sudo"
+check "sudo's umask overrides the session's" grep -qxF "Defaults umask_override" "$MNT/etc/sudoers.d/50-bes-sudo"
 check "sudoers drop-in is mode 0440" test "$(stat -c %a "$MNT/etc/sudoers.d/50-bes-sudo")" = 440
 check "sudo configuration is valid" chroot "$MNT" visudo -c -q
 
