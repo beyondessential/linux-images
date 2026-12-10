@@ -53,6 +53,11 @@ PACKAGES=(
     # APT key management
     gnupg
 
+    # r[impl image.hardening.apparmor]
+    # minbase leaves AppArmor out; the server task would have pulled it in.
+    apparmor
+    apparmor-utils
+
     # Initramfs (variant adds the bootloader/kernel; dracut is common)
     dracut-core
 

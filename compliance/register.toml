@@ -186,47 +186,6 @@ still need noexec, and /dev/shm needs nodev and nosuid in its configuration.
 tracking = "Image: temporary directory mounts."
 
 [[entry]]
-title = "Kernel hardening from the Ansible baseline"
-rules = [
-    "kernel_module_cramfs_disabled",
-    "kernel_module_freevxfs_disabled",
-    "kernel_module_hfs_disabled",
-    "kernel_module_hfsplus_disabled",
-    "kernel_module_jffs2_disabled",
-    "sysctl_fs_suid_dumpable",
-    "sysctl_kernel_randomize_va_space",
-    "sysctl_net_ipv4_conf_all_secure_redirects",
-    "sysctl_net_ipv4_conf_default_secure_redirects",
-    "sysctl_net_ipv4_conf_all_send_redirects",
-    "sysctl_net_ipv4_conf_default_send_redirects",
-    "sysctl_net_ipv4_conf_all_accept_source_route",
-    "sysctl_net_ipv4_conf_default_accept_source_route",
-    "sysctl_net_ipv6_conf_all_accept_source_route",
-    "sysctl_net_ipv6_conf_default_accept_source_route",
-    "sysctl_net_ipv4_tcp_syncookies",
-]
-status = "planned"
-reason = """
-The kernel module block list and kernel parameters that the Ansible baseline
-already applies to managed servers, to be shipped in the images as well.
-"""
-tracking = "Image: port the Ansible baseline kernel hardening."
-
-[[entry]]
-title = "AppArmor"
-rules = [
-    "package_apparmor_installed",
-    "package_apparmor-utils_installed",
-    "grub2_enable_apparmor",
-]
-status = "planned"
-reason = """
-AppArmor is installed and enforced by the Ansible baseline on managed servers,
-but the minimal image build does not include it.
-"""
-tracking = "Image: install and enable AppArmor."
-
-[[entry]]
 title = "rsync daemon"
 rules = ["service_rsyncd_disabled"]
 status = "planned"

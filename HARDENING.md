@@ -17,7 +17,7 @@ and why. Every other rule of the profile is expected to pass.
 |---|---|---|
 | Alternative | 9 | CIS accepts another way, and the images meet the recommendation that way. |
 | Deviation | 10 | The images knowingly do not meet the rule, for the reason given. |
-| Planned | 34 | The images do not meet the rule yet, and are meant to. |
+| Planned | 15 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
 [`compliance/tailoring.xml`](compliance/tailoring.xml); planned rules stay in, and
@@ -123,29 +123,6 @@ AIDE file integrity checking is left to the endpoint security agent that each de
 
 ## Planned
 
-### Kernel hardening from the Ansible baseline
-
-- CIS 1.1.1.1: Disable Mounting of cramfs (`kernel_module_cramfs_disabled`)
-- CIS 1.1.1.2: Disable Mounting of freevxfs (`kernel_module_freevxfs_disabled`)
-- CIS 1.1.1.3: Disable Mounting of hfs (`kernel_module_hfs_disabled`)
-- CIS 1.1.1.4: Disable Mounting of hfsplus (`kernel_module_hfsplus_disabled`)
-- CIS 1.1.1.5: Disable Mounting of jffs2 (`kernel_module_jffs2_disabled`)
-- CIS 1.5.1: Enable Randomized Layout of Virtual Address Space (`sysctl_kernel_randomize_va_space`)
-- CIS 1.5.3: Disable Core Dumps for SUID programs (`sysctl_fs_suid_dumpable`)
-- CIS 3.3.2: Disable Kernel Parameter for Sending ICMP Redirects on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_send_redirects`)
-- CIS 3.3.2: Disable Kernel Parameter for Sending ICMP Redirects on all IPv4 Interfaces by Default (`sysctl_net_ipv4_conf_default_send_redirects`)
-- CIS 3.3.6: Disable Kernel Parameter for Accepting Secure ICMP Redirects on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_secure_redirects`)
-- CIS 3.3.6: Configure Kernel Parameter for Accepting Secure Redirects By Default (`sysctl_net_ipv4_conf_default_secure_redirects`)
-- CIS 3.3.8: Disable Kernel Parameter for Accepting Source-Routed Packets on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_accept_source_route`)
-- CIS 3.3.8: Disable Kernel Parameter for Accepting Source-Routed Packets on IPv4 Interfaces by Default (`sysctl_net_ipv4_conf_default_accept_source_route`)
-- CIS 3.3.8: Disable Kernel Parameter for Accepting Source-Routed Packets on all IPv6 Interfaces (`sysctl_net_ipv6_conf_all_accept_source_route`)
-- CIS 3.3.8: Disable Kernel Parameter for Accepting Source-Routed Packets on IPv6 Interfaces by Default (`sysctl_net_ipv6_conf_default_accept_source_route`)
-- CIS 3.3.10: Enable Kernel Parameter to Use TCP Syncookies on Network Interfaces (`sysctl_net_ipv4_tcp_syncookies`)
-
-The kernel module block list and kernel parameters that the Ansible baseline already applies to managed servers, to be shipped in the images as well.
-
-**Tracking:** Image: port the Ansible baseline kernel hardening.
-
 ### Temporary directory mounts
 
 - CIS 1.1.2.1.4: Add noexec Option to /tmp (`mount_option_tmp_noexec`)
@@ -156,16 +133,6 @@ The kernel module block list and kernel parameters that the Ansible baseline alr
 /tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they still need noexec, and /dev/shm needs nodev and nosuid in its configuration. /var/tmp is to become a separate mount too.
 
 **Tracking:** Image: temporary directory mounts.
-
-### AppArmor
-
-- CIS 1.3.1.1: Ensure AppArmor is installed (`package_apparmor_installed`)
-- CIS 1.3.1.1: Ensure AppArmor Utils is installed (`package_apparmor-utils_installed`)
-- CIS 1.3.1.2: Ensure AppArmor is enabled in the bootloader configuration (`grub2_enable_apparmor`)
-
-AppArmor is installed and enforced by the Ansible baseline on managed servers, but the minimal image build does not include it.
-
-**Tracking:** Image: install and enable AppArmor.
 
 ### rsync daemon
 
