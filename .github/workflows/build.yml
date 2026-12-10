@@ -357,6 +357,88 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  # Compliance scan of the cloud and metal images against CIS Level 1 -
+  # Server as tailored by compliance/register.toml (docs/spec/compliance.md).
+  # amd64 only, under KVM: the arm64 images carry the same configuration and
+  # would only take longer under emulation. The score is reported, not
+  # gated on, and the job is not yet in all-green: the guest installs the
+  # scanner from the Ubuntu archive, and that path wants a track record
+  # before it can block a merge.
+  compliance-scan:
+    needs: [prep, images-cloud, images-metal]
+    env:
+      BUILD_DATE: ${{ needs.prep.outputs.build_date }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64]
+        variant: [cloud, metal]
+        suite: [resolute]
+        include:
+          - suite: resolute
+            ubuntu_version: '26.04'
+          - variant: cloud
+            boot_timeout: 900
+            step_timeout: 18
+          - variant: metal
+            boot_timeout: 1500
+            step_timeout: 28
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      # See the TMPDIR note above the top-level env block.
+      - name: Keep scratch off the tmpfs /tmp
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-utils genisoimage zstd qemu-system-x86 ovmf mtools dosfstools \
+            cmake python3-jinja2 python3-yaml xsltproc libxml2-utils \
+            openscap-scanner openscap-utils
+
+      # Same as boot-test: fail loudly rather than fall back to TCG.
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+          [ -r /dev/kvm ] && [ -w /dev/kvm ] || { echo "::error::/dev/kvm is not usable"; exit 1; }
+
+      - name: Download raw image
+        uses: actions/download-artifact@v8
+        with:
+          name: ubuntu-${{ matrix.ubuntu_version }}-bes-${{ matrix.variant }}-${{ matrix.arch }}-${{ needs.prep.outputs.build_date }}.img.zst
+          path: output/${{ matrix.arch }}/${{ matrix.variant }}/
+
+      - name: Scan image
+        run: just ubuntu_suite=${{ matrix.suite }} arch=${{ matrix.arch }} variant=${{ matrix.variant }} test_boot_timeout=${{ matrix.boot_timeout }} require_kvm=true test-compliance
+        timeout-minutes: ${{ matrix.step_timeout }}
+
+      - name: Publish summary
+        if: always()
+        run: cat working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Upload scan results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compliance-${{ matrix.variant }}-${{ matrix.suite }}-${{ matrix.arch }}
+          path: |
+            working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/report.html
+            working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/results.xml
+            working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/summary.md
+            working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/oscap.log
+            working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/results.log
+            working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/serial.log
+          if-no-files-found: ignore
+          retention-days: 30
+
   # Pi images are arm64-only. The matrix is parameterised on suite for
   # future-proofing — adding a further suite is a one-line change.
   images-pi:

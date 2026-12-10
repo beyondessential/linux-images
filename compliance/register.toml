@@ -1,0 +1,234 @@
+# Register of CIS Ubuntu 24.04 Level 1 - Server rules that the images do not
+# simply pass. See docs/spec/compliance.md.
+#
+# After editing, regenerate the derived files:
+#   just compliance-docs
+#
+# status = "alternative"  CIS accepts another way, and we meet it that way.
+# status = "deviation"    We knowingly do not meet it. Needs compensating,
+#                         accepted_by and review_by.
+# status = "planned"      We mean to meet it. Needs tracking.
+#
+# Rules that fail and are not listed here are open: nobody has decided yet.
+
+# Update when the register changes; it dates the tailoring file.
+revised = 2026-12-10
+
+# ---------------------------------------------------------------- alternatives
+
+[[entry]]
+title = "Firewall front end"
+rules = [
+    "package_ufw_removed",
+    "nftables_rules_permanent",
+    "service_nftables_enabled",
+    "set_nftables_base_chain",
+    "set_nftables_loopback_traffic",
+    "set_nftables_table",
+]
+status = "alternative"
+reason = """
+CIS asks for exactly one firewall front end and accepts ufw, nftables or
+iptables. The images use ufw, so the rules for configuring nftables directly,
+and the rule that removes ufw, do not apply.
+"""
+
+[[entry]]
+title = "Time synchronisation daemon"
+rules = ["package_timesyncd_installed", "service_chronyd_disabled"]
+status = "alternative"
+reason = """
+CIS asks for exactly one time synchronisation daemon and accepts chrony or
+systemd-timesyncd. The images use chrony, the Ubuntu default since 26.04, and
+mask systemd-timesyncd.
+"""
+
+[[entry]]
+title = "rsync package"
+rules = ["package_rsync_removed"]
+status = "alternative"
+reason = """
+CIS accepts either removing rsync or keeping the rsync daemon from running.
+The rsync client is used for maintenance and data moves, so the package stays
+and the daemon is kept off instead (see service_rsyncd_disabled).
+"""
+
+# ------------------------------------------------------------------ deviations
+
+[[entry]]
+title = "Password expiry"
+rules = ["accounts_maximum_age_login_defs", "account_disable_post_pw_expiration"]
+status = "deviation"
+reason = """
+Passwords are not forced to expire. NIST SP 800-63B advises against periodic
+password changes, which lead people to weaker, predictable passwords. A
+password is changed when there is a reason to believe it is compromised.
+"""
+compensating = """
+Password quality and lockout rules (planned below); remote access by SSH key or
+Tailscale SSH rather than password.
+"""
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "SSH warning banner"
+rules = ["sshd_enable_warning_banner_net"]
+status = "deviation"
+reason = """
+A pre-login warning banner is a legal notice, not a technical control, and
+does not deter an attacker who can already reach the SSH port.
+"""
+compensating = "None needed."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Passwordless sudo"
+rules = ["sudo_require_reauthentication"]
+status = "deviation"
+reason = """
+The login user has passwordless sudo. Asking for the login password again
+protects nothing when that password is the secret an attacker has, and the
+intended access paths (SSH keys, Tailscale SSH) authenticate the person
+without a password.
+"""
+compensating = """
+Root login is disabled; access is by SSH key or Tailscale SSH with identity
+from the tailnet; sudo use is logged (planned below).
+"""
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[entry]]
+title = "Boot loader password"
+rules = ["grub2_password", "grub2_uefi_password"]
+status = "deviation"
+reason = """
+The images are public, so they cannot carry a boot loader password that is
+secret. The ISO installer will set a random one per install, and the image
+guide will give a step for setting one on images written directly to disk.
+"""
+compensating = "Full-disk encryption on metal and Pi images."
+accepted_by = "Félix Saparelli"
+review_by = 2027-06-30
+
+[[entry]]
+title = "File integrity checking (AIDE)"
+rules = ["package_aide_installed", "aide_build_database"]
+status = "deviation"
+reason = """
+AIDE file integrity checking is left to the endpoint security agent that each
+deployment runs (Microsoft Defender for Endpoint, or the partner's own), which
+watches file changes continuously rather than on a schedule.
+"""
+compensating = "The deployment's endpoint security agent."
+accepted_by = "Félix Saparelli"
+review_by = 2027-06-30
+
+[[entry]]
+title = "Reverse path filtering"
+rules = [
+    "sysctl_net_ipv4_conf_all_rp_filter",
+    "sysctl_net_ipv4_conf_default_rp_filter",
+]
+status = "deviation"
+reason = """
+Reverse path filtering is loose (2) rather than strict (1): strict filtering
+drops the asymmetric traffic of Tailscale, the remote access path.
+"""
+compensating = "The host firewall denies incoming traffic by default."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+# --------------------------------------------------------------------- planned
+
+[[entry]]
+title = "Password quality and lockout"
+rules = [
+    "package_pam_pwquality_installed",
+    "accounts_password_pam_pwquality_enabled",
+    "accounts_passwords_pam_faillock_enabled",
+    "accounts_passwords_pam_faillock_deny",
+    "accounts_passwords_pam_faillock_unlock_time",
+]
+status = "planned"
+reason = "Password quality checks and lockout after repeated failures."
+tracking = "Image and installer: password quality and lockout."
+
+[[entry]]
+title = "Shell and sudo defaults"
+rules = [
+    "accounts_tmout",
+    "accounts_umask_etc_bashrc",
+    "accounts_umask_etc_login_defs",
+    "accounts_umask_etc_profile",
+    "sudo_custom_logfile",
+]
+status = "planned"
+reason = "Idle shell timeout, restrictive default umask, and a sudo log."
+tracking = "Image: shell and sudo defaults."
+
+[[entry]]
+title = "Temporary directory mounts"
+rules = [
+    "mount_option_tmp_noexec",
+    "mount_option_dev_shm_nodev",
+    "mount_option_dev_shm_noexec",
+    "mount_option_dev_shm_nosuid",
+]
+status = "planned"
+reason = """
+/tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they
+still need noexec, and /dev/shm needs nodev and nosuid in its configuration.
+/var/tmp is to become a separate mount too.
+"""
+tracking = "Image: temporary directory mounts."
+
+[[entry]]
+title = "Kernel hardening from the Ansible baseline"
+rules = [
+    "kernel_module_cramfs_disabled",
+    "kernel_module_freevxfs_disabled",
+    "kernel_module_hfs_disabled",
+    "kernel_module_hfsplus_disabled",
+    "kernel_module_jffs2_disabled",
+    "sysctl_fs_suid_dumpable",
+    "sysctl_kernel_randomize_va_space",
+    "sysctl_net_ipv4_conf_all_secure_redirects",
+    "sysctl_net_ipv4_conf_default_secure_redirects",
+    "sysctl_net_ipv4_conf_all_send_redirects",
+    "sysctl_net_ipv4_conf_default_send_redirects",
+    "sysctl_net_ipv4_conf_all_accept_source_route",
+    "sysctl_net_ipv4_conf_default_accept_source_route",
+    "sysctl_net_ipv6_conf_all_accept_source_route",
+    "sysctl_net_ipv6_conf_default_accept_source_route",
+    "sysctl_net_ipv4_tcp_syncookies",
+]
+status = "planned"
+reason = """
+The kernel module block list and kernel parameters that the Ansible baseline
+already applies to managed servers, to be shipped in the images as well.
+"""
+tracking = "Image: port the Ansible baseline kernel hardening."
+
+[[entry]]
+title = "AppArmor"
+rules = [
+    "package_apparmor_installed",
+    "package_apparmor-utils_installed",
+    "grub2_enable_apparmor",
+]
+status = "planned"
+reason = """
+AppArmor is installed and enforced by the Ansible baseline on managed servers,
+but the minimal image build does not include it.
+"""
+tracking = "Image: install and enable AppArmor."
+
+[[entry]]
+title = "rsync daemon"
+rules = ["service_rsyncd_disabled"]
+status = "planned"
+reason = "Keep the rsync daemon from ever starting (see package_rsync_removed)."
+tracking = "Image: mask the rsync daemon."

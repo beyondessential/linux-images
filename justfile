@@ -867,6 +867,107 @@ test-boot: _ensure-raw _prepare-firmware _make-test-cloud-init
       exit 1
     fi
 
+# Build the ComplianceAsCode data stream that the compliance scan evaluates
+compliance-content:
+    scripts/build-scap-content.sh working/scap
+
+# Regenerate compliance/tailoring.xml and HARDENING.md from compliance/register.toml
+compliance-docs: compliance-content
+    python3 scripts/compliance.py generate --ds working/scap/ssg-ubuntu2404-ds.xml
+
+# Check that compliance/tailoring.xml and HARDENING.md match compliance/register.toml
+compliance-docs-check: compliance-content
+    python3 scripts/compliance.py generate --ds working/scap/ssg-ubuntu2404-ds.xml --check
+
+# Test the compliance register tooling against the built content
+test-compliance-tooling: compliance-content
+    tests/test-compliance-tooling.sh working/scap/ssg-ubuntu2404-ds.xml
+
+# Results land in working/<arch>/compliance-<variant>/.
+# Boot the image in QEMU and scan it against CIS Level 1 - Server as tailored by the register
+test-compliance: _ensure-raw _prepare-firmware compliance-content
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    if [ "{{ require_kvm }}" = "true" ] && { [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; }; then
+      echo "ERROR: require_kvm=true but /dev/kvm is not usable (need read+write)" >&2
+      exit 1
+    fi
+
+    SCAN_DIR="{{ work_dir }}/compliance-{{ variant }}"
+    rm -rf "$SCAN_DIR"
+    mkdir -p "$SCAN_DIR/cidata"
+
+    # cloud-init seed: the scan script, run once on first boot. See
+    # _make-test-cloud-init for why the script is shipped base64-encoded.
+    cat > "$SCAN_DIR/cidata/meta-data" << 'EOF'
+    instance-id: compliance-scan
+    local-hostname: compliance-scan
+    EOF
+    SCRIPT_B64="$(base64 -w0 "{{ justfile_directory() }}/tests/compliance-scan.sh")"
+    cat > "$SCAN_DIR/cidata/user-data" << CLOUDINIT
+    #cloud-config
+    write_files:
+      - path: /root/compliance-scan.sh
+        encoding: b64
+        content: $SCRIPT_B64
+        permissions: '0755'
+    runcmd:
+      - [bash, /root/compliance-scan.sh]
+    CLOUDINIT
+    genisoimage -quiet -output "$SCAN_DIR/cidata.iso" -volid cidata -joliet -rock \
+      "$SCAN_DIR/cidata/meta-data" "$SCAN_DIR/cidata/user-data"
+
+    # A FAT disk carries the content in and the results out, so the host can
+    # read them after the guest powers off without mounting anything.
+    export MTOOLS_SKIP_CHECK=1
+    SCAN_DISK="$SCAN_DIR/scan.img"
+    truncate -s 256M "$SCAN_DISK"
+    mkfs.vfat -n BESSCAN "$SCAN_DISK" > /dev/null
+    mcopy -i "$SCAN_DISK" working/scap/ssg-ubuntu2404-ds.xml compliance/tailoring.xml ::
+
+    TEST_IMAGE="{{ work_dir }}/test-compliance.img"
+    trap 'rm -f "$TEST_IMAGE"' EXIT
+    cp "{{ output_raw }}" "$TEST_IMAGE"
+    qemu-img resize "$TEST_IMAGE" 12G
+
+    RESULTS_LOG="$SCAN_DIR/results.log"
+    SERIAL_LOG="$SCAN_DIR/serial.log"
+    echo "Booting image for the compliance scan (timeout: {{ test_boot_timeout }}s)..."
+    timeout "{{ test_boot_timeout }}" \
+      {{ qemu_command }} {{ qemu_accel }} \
+      -m {{ qemu_memory }} \
+      -smp {{ qemu_cores }} \
+      -nographic \
+      -serial mon:stdio \
+      -drive if=pflash,format=raw,readonly=on,file="{{ qemu_firmware }}" \
+      -drive if=pflash,format=raw,file="{{ qemu_firmvars }}" \
+      -drive file="$TEST_IMAGE",format=raw,if=virtio \
+      -drive file="$SCAN_DIR/cidata.iso",format=raw,if=virtio \
+      -drive file="$SCAN_DISK",format=raw,if=virtio \
+      -netdev user,id=net0 \
+      -device virtio-net-pci,netdev=net0,romfile= \
+      -device virtio-serial-pci \
+      -chardev file,id=results,path="$RESULTS_LOG" \
+      -device virtserialport,chardev=results,name=bes.test-results \
+      > "$SERIAL_LOG" 2>&1 || true
+
+    if ! grep -q "SCAN_DONE" "$RESULTS_LOG" 2>/dev/null; then
+      echo "Compliance scan did not complete"
+      tail -30 "$RESULTS_LOG" 2>/dev/null || true
+      echo "Last 30 lines of serial log:"
+      tail -30 "$SERIAL_LOG" 2>/dev/null || true
+      exit 1
+    fi
+
+    mcopy -n -o -i "$SCAN_DISK" ::results.xml ::report.html ::oscap.log "$SCAN_DIR/"
+    rm -f "$SCAN_DISK"
+    python3 scripts/compliance.py summary \
+      --ds working/scap/ssg-ubuntu2404-ds.xml \
+      --results "$SCAN_DIR/results.xml" \
+      --name "{{ variant }}, {{ arch }}" > "$SCAN_DIR/summary.md"
+    cat "$SCAN_DIR/summary.md"
+
 # Run E2E install test: boot ISO in QEMU, auto-install to blank disk, verify
 test-e2e: _validate-variant _validate-arch
     #!/usr/bin/env bash
