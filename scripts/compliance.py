@@ -261,6 +261,7 @@ def pct(n, d):
 # r[impl compliance.scan.report]
 # r[impl compliance.scan.strict-score]
 # r[impl compliance.scan.register-drift]
+# r[impl compliance.scan.script-checks]
 def cmd_summary(args):
     content = Content(args.ds)
     entries = load_register(content, args.register).get("entry", [])
@@ -272,6 +273,17 @@ def cmd_summary(args):
     outcome = {}
     for rr in test.findall("x:rule-result", NS):
         outcome[rr.get("idref").removeprefix(RULE_PREFIX)] = rr.findtext("x:result", namespaces=NS)
+    if args.rerun:
+        rerun = ET.parse(args.rerun).find(".//x:TestResult", NS)
+        if rerun is None:
+            sys.exit(f"{args.rerun}: no TestResult found")
+        for rr in rerun.findall("x:rule-result", NS):
+            rule = rr.get("idref").removeprefix(RULE_PREFIX)
+            result = rr.findtext("x:result", namespaces=NS)
+            # Only a rule the first pass could not judge takes the rerun's
+            # verdict, and only a verdict: an error stays an error.
+            if outcome.get(rule) in ("error", "unknown") and result not in ("notselected", "error", "unknown"):
+                outcome[rule] = result
     tally = {}
     for result in outcome.values():
         tally[result] = tally.get(result, 0) + 1
@@ -331,6 +343,7 @@ def main():
     summ = sub.add_parser("summary")
     summ.add_argument("--ds", required=True)
     summ.add_argument("--results", required=True)
+    summ.add_argument("--rerun", help="results of a second pass over the rules the first could not judge")
     summ.add_argument("--name")
     summ.add_argument("--register", default=REGISTER, help=argparse.SUPPRESS)
     summ.set_defaults(func=cmd_summary)

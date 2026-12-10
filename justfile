@@ -964,10 +964,15 @@ test-compliance: _ensure-raw _prepare-firmware compliance-content
     fi
 
     mcopy -n -o -i "$SCAN_DISK" ::results.xml ::report.html ::oscap.log ::findings.txt "$SCAN_DIR/"
+    rm -f "$SCAN_DIR/results-rerun.xml"
+    mcopy -n -o -i "$SCAN_DISK" ::results-rerun.xml ::oscap-rerun.log "$SCAN_DIR/" 2>/dev/null || true
     rm -f "$SCAN_DISK"
+    RERUN=""
+    [ -f "$SCAN_DIR/results-rerun.xml" ] && RERUN="$SCAN_DIR/results-rerun.xml"
     python3 scripts/compliance.py summary \
       --ds working/scap/ssg-ubuntu2404-ds.xml \
       --results "$SCAN_DIR/results.xml" \
+      ${RERUN:+--rerun "$RERUN"} \
       --name "{{ variant }}, {{ arch }}" > "$SCAN_DIR/summary.md"
     cat "$SCAN_DIR/summary.md"
     echo "::group::What the system-wide rules found"

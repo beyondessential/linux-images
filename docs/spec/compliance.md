@@ -80,6 +80,13 @@ r[compliance.scan.footprint]
 The scan may install the scanner on the instance it evaluates, and must
 change nothing else on it before the evaluation.
 
+r[compliance.scan.script-checks]
+A rule whose check is a script must be judged, even though the instance's
+temporary directory does not allow programs to run from it. The scan may let
+the scanner's own process run programs from that directory, and must not let
+anything else on the instance do so. A rule's result from that evaluation
+replaces an error the scan gave it otherwise.
+
 r[compliance.scan.report]
 Each scan must publish the full report and the machine-readable results as
 CI artifacts, and a summary with the number of rules that pass, the number

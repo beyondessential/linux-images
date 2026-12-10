@@ -435,6 +435,7 @@ jobs:
             working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/summary.md
             working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/oscap.log
             working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/findings.txt
+            working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/results-rerun.xml
             working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/results.log
             working/${{ matrix.arch }}/compliance-${{ matrix.variant }}/serial.log
           if-no-files-found: ignore
