@@ -92,6 +92,7 @@ check "kernel lockdown is integrity" grep -qF "[integrity]" /sys/kernel/security
 check "login shell has TMOUT=900" test "$(su -l ubuntu -s /bin/bash -c 'echo $TMOUT')" = 900
 check "login shell has umask 0027" test "$(su -l ubuntu -s /bin/bash -c umask)" = 0027
 # r[verify image.hardening.sudo]
+check "commands run through sudo get umask 0022" test "$(su -l ubuntu -s /bin/bash -c 'sudo -n sh -c umask')" = 0022
 check "sudo works and logs" bash -c 'su ubuntu -s /bin/bash -c "sudo -n true" && test -s /var/log/sudo.log'
 # r[verify image.hardening.rsync-daemon]
 check "rsync daemon is masked" test "$(systemctl is-enabled rsync.service 2>/dev/null)" = masked

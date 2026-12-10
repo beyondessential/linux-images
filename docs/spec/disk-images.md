@@ -449,7 +449,10 @@ files are not readable by other users.
 
 r[image.hardening.sudo]
 sudo must run commands in a pseudo-terminal and must log every use to
-`/var/log/sudo.log`. The image's sudo configuration must be valid.
+`/var/log/sudo.log`. Commands run through sudo must start with a umask of
+`022`, whatever the umask of the session that runs sudo, so that files created
+as root stay readable by services that run as other users. The image's sudo
+configuration must be valid.
 
 r[image.hardening.rsync-daemon]
 The rsync daemon must be masked, so that it cannot be started even if a
