@@ -66,7 +66,8 @@ The images ship hardened kernel parameters, a block list of unused and vulnerabl
 How the images compare with the CIS Ubuntu benchmark, and why they differ where they do, is in [HARDENING.md](../HARDENING.md).
 
 The kernel boots in integrity lockdown, which refuses kernel modules that are not signed.
-Drivers built locally with DKMS (some RAID controllers and network cards need these) will not load.
+Modules built locally with DKMS will not load: some RAID controllers and network cards need these, and so does Jool, which Seedling uses for NAT64.
+DKMS signs what it builds with a local key, and the kernel only trusts that key on systems that boot through the Secure Boot shim, which these images do not.
 If you need one, remove `lockdown=integrity` from `/etc/default/grub.d/99-bes-hardening.cfg` and run `sudo update-grub`, or set `kernel_lockdown_enabled: false` for the server if it is managed by BES.
 
 ## Networking
