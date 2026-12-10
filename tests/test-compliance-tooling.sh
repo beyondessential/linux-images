@@ -178,6 +178,22 @@ check "strict share counts deviations as failures" grep -q 'deviations as failur
 check "summary lists planned rules that now pass" bash -c 'grep -A3 "now pass" "$1" | grep -q accounts_tmout' _ "$S"
 check "summary lists failures without an entry" bash -c 'grep -A4 "without a register entry" "$1" | grep -q sshd_set_max_auth_tries' _ "$S"
 
+# r[verify compliance.scan.script-checks]
+sed 's|content_rule_sshd_set_max_auth_tries"><result>fail|content_rule_sshd_set_max_auth_tries"><result>error|' "$WORK/results.xml" > "$WORK/results-error.xml"
+cat > "$WORK/results-rerun.xml" << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<Benchmark xmlns="http://checklists.nist.gov/xccdf/1.2">
+  <TestResult id="xccdf_test_testresult_2">
+    <rule-result idref="xccdf_org.ssgproject.content_rule_sshd_set_max_auth_tries"><result>pass</result></rule-result>
+    <rule-result idref="xccdf_org.ssgproject.content_rule_accounts_tmout"><result>fail</result></rule-result>
+  </TestResult>
+</Benchmark>
+EOF
+"${TOOL[@]}" summary --ds "$DS" --register "$WORK/mixed/register.toml" --results "$WORK/results-error.xml" --rerun "$WORK/results-rerun.xml" --name test > "$WORK/summary-rerun.md"
+S="$WORK/summary-rerun.md"
+check "a rerun's verdict replaces an error" grep -q '| Pass | 4 |' "$S"
+check "a rerun does not override a judged rule" bash -c '! grep -q "| Fail | 1 |" "$1" && grep -q "| Error or unknown | 0 |" "$1"' _ "$S"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

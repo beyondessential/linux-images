@@ -65,6 +65,32 @@ oscap xccdf eval \
   /mnt/scan/ssg-ubuntu2404-ds.xml > /mnt/scan/oscap.log 2>&1
 rc=$?
 
+# r[impl compliance.scan.script-checks]
+# The scanner runs script checks from a directory it makes under /tmp, which
+# the image mounts noexec, so those rules come back as errors. Judge them again
+# in a mount namespace of the scanner's own, where /tmp allows programs to run;
+# the instance's own /tmp, and every mount rule above, keep noexec.
+errored=$(python3 - /mnt/scan/results.xml << 'PY'
+import sys, xml.etree.ElementTree as ET
+ns = {"x": "http://checklists.nist.gov/xccdf/1.2"}
+for rr in ET.parse(sys.argv[1]).iter("{http://checklists.nist.gov/xccdf/1.2}rule-result"):
+    if rr.findtext("x:result", namespaces=ns) in ("error", "unknown"):
+        print(rr.get("idref"))
+PY
+)
+if [ -n "$errored" ]; then
+  rule_args=()
+  for rule in $errored; do rule_args+=(--rule "$rule"); done
+  unshare --mount --propagation unchanged sh -c 'mount --make-private /tmp && mount -o remount,bind,exec /tmp && exec "$@"' sh \
+    oscap xccdf eval \
+      --tailoring-file /mnt/scan/tailoring.xml \
+      --profile "$PROFILE" \
+      "${rule_args[@]}" \
+      --results /mnt/scan/results-rerun.xml \
+      /mnt/scan/ssg-ubuntu2404-ds.xml > /mnt/scan/oscap-rerun.log 2>&1 || true
+  echo "Judged again with /tmp allowing programs: $(echo "$errored" | wc -l) rules"
+fi
+
 # What sits behind the rules that judge the running system rather than the
 # image's files, so a reader of the CI log can tell a real finding from an
 # artefact of the scan.
