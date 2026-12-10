@@ -46,7 +46,7 @@ generate() {
 PINNED="$(sed -n 's/^CAC_VERSION="v\(.*\)"$/\1/p' "$ROOT/scripts/build-scap-content.sh")"
 check "data stream is the pinned ComplianceAsCode release ($PINNED)" \
   grep -q "<xccdf-1.2:version[^>]*>$PINNED</xccdf-1.2:version>\|<version[^>]*>$PINNED</version>" "$DS"
-check "applicability check accepts the image suite" grep -q 'DISTRIB_CODENAME=(noble|resolute)' "$DS"
+check "applicability check is the image suite's own" grep -q 'Resolute is installed' "$DS"
 check "baseline profile is present" grep -q 'xccdf_org.ssgproject.content_profile_cis_level1_server"' "$DS"
 
 # r[verify compliance.register]
@@ -111,7 +111,7 @@ reason = \"x\""
 generate mixed '
 [[entry]]
 title = "Firewall"
-rules = ["package_ufw_removed"]
+rules = ["package_ufw_installed"]
 status = "alternative"
 reason = "We use ufw."
 
@@ -131,7 +131,7 @@ status = "planned"
 reason = "Idle timeout."
 tracking = "Somewhere."' > /dev/null
 T="$WORK/mixed/tailoring.xml"
-check "tailoring leaves out alternatives" grep -q 'content_rule_package_ufw_removed" selected="false"' "$T"
+check "tailoring leaves out alternatives" grep -q 'content_rule_package_ufw_installed" selected="false"' "$T"
 check "tailoring leaves out deviations" grep -q 'content_rule_sshd_enable_warning_banner_net" selected="false"' "$T"
 check "tailoring keeps planned rules in" bash -c '! grep -q "content_rule_accounts_tmout\" selected=\"false\"" "$1"' _ "$T"
 check "tailoring extends the baseline profile" grep -q 'extends="xccdf_org.ssgproject.content_profile_cis_level1_server"' "$T"
@@ -142,7 +142,7 @@ fi
 # r[verify compliance.hardening-doc]
 H="$WORK/mixed/HARDENING.md"
 check "hardening doc names the pinned release" grep -q "ComplianceAsCode.*$PINNED" "$H"
-check "hardening doc gives the CIS section and title" grep -q 'CIS 4\.3\.2.*Remove ufw Package' "$H"
+check "hardening doc gives the CIS section and title" grep -q 'CIS 4\.1\.1.*Install ufw Package' "$H"
 check "hardening doc groups by status" bash -c 'grep -n "^## " "$1" | tr "\n" " " | grep -q "Alternatives.*Deviations.*Planned"' _ "$H"
 check "hardening doc gives the review date" grep -q 'Review by:\*\* 2027-01-01' "$H"
 
@@ -163,7 +163,7 @@ cat > "$WORK/results.xml" << 'EOF'
     <rule-result idref="xccdf_org.ssgproject.content_rule_sshd_set_max_auth_tries"><result>fail</result></rule-result>
     <rule-result idref="xccdf_org.ssgproject.content_rule_sshd_disable_root_login"><result>pass</result></rule-result>
     <rule-result idref="xccdf_org.ssgproject.content_rule_sshd_disable_empty_passwords"><result>pass</result></rule-result>
-    <rule-result idref="xccdf_org.ssgproject.content_rule_package_ufw_removed"><result>notselected</result></rule-result>
+    <rule-result idref="xccdf_org.ssgproject.content_rule_package_ufw_installed"><result>notselected</result></rule-result>
     <rule-result idref="xccdf_org.ssgproject.content_rule_sshd_enable_warning_banner_net"><result>notselected</result></rule-result>
   </TestResult>
 </Benchmark>

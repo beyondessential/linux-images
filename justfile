@@ -873,15 +873,15 @@ compliance-content:
 
 # Regenerate compliance/tailoring.xml and HARDENING.md from compliance/register.toml
 compliance-docs: compliance-content
-    python3 scripts/compliance.py generate --ds working/scap/ssg-ubuntu2404-ds.xml
+    python3 scripts/compliance.py generate --ds working/scap/ssg-ubuntu2604-ds.xml
 
 # Check that compliance/tailoring.xml and HARDENING.md match compliance/register.toml
 compliance-docs-check: compliance-content
-    python3 scripts/compliance.py generate --ds working/scap/ssg-ubuntu2404-ds.xml --check
+    python3 scripts/compliance.py generate --ds working/scap/ssg-ubuntu2604-ds.xml --check
 
 # Test the compliance register tooling against the built content
 test-compliance-tooling: compliance-content
-    tests/test-compliance-tooling.sh working/scap/ssg-ubuntu2404-ds.xml
+    tests/test-compliance-tooling.sh working/scap/ssg-ubuntu2604-ds.xml
 
 # Results land in working/<arch>/compliance-<variant>/.
 # Boot the image in QEMU and scan it against CIS Level 1 - Server as tailored by the register
@@ -924,10 +924,10 @@ test-compliance: _ensure-raw _prepare-firmware compliance-content
     SCAN_DISK="$SCAN_DIR/scan.img"
     truncate -s 256M "$SCAN_DISK"
     mkfs.vfat -n BESSCAN "$SCAN_DISK" > /dev/null
-    mcopy -i "$SCAN_DISK" working/scap/ssg-ubuntu2404-ds.xml compliance/tailoring.xml ::
+    mcopy -i "$SCAN_DISK" working/scap/ssg-ubuntu2604-ds.xml compliance/tailoring.xml ::
     # The script checks (SCE) are found next to the data stream; without them
     # the rules that only have a script check come back as errors.
-    mcopy -s -i "$SCAN_DISK" working/scap/ubuntu2404 ::
+    mcopy -s -i "$SCAN_DISK" working/scap/ubuntu2604 ::
 
     TEST_IMAGE="{{ work_dir }}/test-compliance.img"
     trap 'rm -f "$TEST_IMAGE"' EXIT
@@ -970,7 +970,7 @@ test-compliance: _ensure-raw _prepare-firmware compliance-content
     RERUN=""
     [ -f "$SCAN_DIR/results-rerun.xml" ] && RERUN="$SCAN_DIR/results-rerun.xml"
     python3 scripts/compliance.py summary \
-      --ds working/scap/ssg-ubuntu2404-ds.xml \
+      --ds working/scap/ssg-ubuntu2604-ds.xml \
       --results "$SCAN_DIR/results.xml" \
       ${RERUN:+--rerun "$RERUN"} \
       --name "{{ variant }}, {{ arch }}" > "$SCAN_DIR/summary.md"

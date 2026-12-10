@@ -62,7 +62,7 @@ oscap xccdf eval \
   --profile "$PROFILE" \
   --results /mnt/scan/results.xml \
   --report /mnt/scan/report.html \
-  /mnt/scan/ssg-ubuntu2404-ds.xml > /mnt/scan/oscap.log 2>&1
+  /mnt/scan/ssg-ubuntu2604-ds.xml > /mnt/scan/oscap.log 2>&1
 rc=$?
 
 # r[impl compliance.scan.script-checks]
@@ -87,7 +87,7 @@ if [ -n "$errored" ]; then
       --profile "$PROFILE" \
       "${rule_args[@]}" \
       --results /mnt/scan/results-rerun.xml \
-      /mnt/scan/ssg-ubuntu2404-ds.xml > /mnt/scan/oscap-rerun.log 2>&1 || true
+      /mnt/scan/ssg-ubuntu2604-ds.xml > /mnt/scan/oscap-rerun.log 2>&1 || true
   echo "Judged again with /tmp allowing programs: $(echo "$errored" | wc -l) rules"
 fi
 

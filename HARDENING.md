@@ -3,11 +3,12 @@
 # Hardening
 
 The BES Linux images are benchmarked against the
-**CIS Ubuntu Linux 24.04 LTS Benchmark for Level 1 - Server** profile, as implemented by
-[ComplianceAsCode](https://github.com/ComplianceAsCode/content) 0.1.83.
-The benchmark targets Ubuntu 24.04; the images are built on a later Ubuntu LTS,
-for which CIS has not yet published a benchmark, and are evaluated against the
-24.04 rules unchanged.
+**CIS Ubuntu Linux 26.04 LTS Benchmark for Level 1 - Server** profile
+([CIS Ubuntu Linux benchmarks](https://www.cisecurity.org/benchmark/ubuntu_linux/)),
+as implemented by [ComplianceAsCode](https://github.com/ComplianceAsCode/content) 0.1.84.
+No ComplianceAsCode release carries this profile yet: the content is built from a
+commit of their main branch, where the profile is marked as a draft. The CIS
+benchmark itself is published and final.
 
 CI scans every `cloud` and `metal` image on a booted instance and publishes the
 report with the build. This document lists the rules the images do not simply pass,
@@ -15,8 +16,8 @@ and why. Every other rule of the profile is expected to pass.
 
 | Status | Rules | Meaning |
 |---|---|---|
-| Alternative | 10 | CIS accepts another way, and the images meet the recommendation that way. |
-| Deviation | 29 | The images knowingly do not meet the rule, for the reason given. |
+| Alternative | 4 | CIS accepts another way, and the images meet the recommendation that way. |
+| Deviation | 25 | The images knowingly do not meet the rule, for the reason given. |
 | Planned | 0 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
@@ -26,7 +27,7 @@ fail until they are met. To scan a system yourself with OpenSCAP:
 ```
 oscap xccdf eval --tailoring-file tailoring.xml \
   --profile xccdf_au.com.beyondessential_profile_cis_level1_server_bes \
-  --report report.html ssg-ubuntu2404-ds.xml
+  --report report.html ssg-ubuntu2604-ds.xml
 ```
 
 ## Alternatives
@@ -44,20 +45,9 @@ CIS accepts either removing rsync or keeping the rsync daemon from running. The 
 
 CIS asks for exactly one time synchronisation daemon and accepts chrony or systemd-timesyncd. The images use chrony, the Ubuntu default since 26.04, and mask systemd-timesyncd.
 
-### Firewall front end
-
-- CIS 4.3.2, 4.4.1.3: Remove ufw Package (`package_ufw_removed`)
-- CIS 4.3.4: Ensure a Table Exists for Nftables (`set_nftables_table`)
-- CIS 4.3.5: Ensure Base Chains Exist for Nftables (`set_nftables_base_chain`)
-- CIS 4.3.6: Set nftables Configuration for Loopback Traffic (`set_nftables_loopback_traffic`)
-- CIS 4.3.9: Verify nftables Service is Enabled (`service_nftables_enabled`)
-- CIS 4.3.10: Ensure nftables Rules are Permanent (`nftables_rules_permanent`)
-
-CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.
-
 ### Logging daemon
 
-- CIS 6.1.3.1: Ensure rsyslog is Installed (`package_rsyslog_installed`)
+- CIS 6.1.2.1: Ensure rsyslog is Installed (`package_rsyslog_installed`)
 
 CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages.
 
@@ -65,7 +55,7 @@ CIS accepts either journald or rsyslog as the system's log store. The images use
 
 ### USB storage
 
-- CIS 1.1.1.9: Disable Modprobe Loading of USB Storage Driver (`kernel_module_usb-storage_disabled`)
+- CIS 1.1.1.10: Disable Modprobe Loading of USB Storage Driver (`kernel_module_usb-storage_disabled`)
 
 USB storage stays available. Pi images boot from USB drives, and operators use USB drives on site to install, recover and move data where the network cannot.
 
@@ -73,20 +63,9 @@ USB storage stays available. Pi images boot from USB drives, and operators use U
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
-### AppArmor profiles in unconfined mode
-
-- CIS 1.3.1.3: All AppArmor Profiles are in enforce or complain mode (`all_apparmor_profiles_in_enforce_complain_mode`)
-
-Ubuntu ships some AppArmor profiles in its unconfined mode on purpose: they exist to let named programs (browsers, sandboxes, container tools) create user namespaces, which Ubuntu otherwise restricts. Switching them to complain or enforce mode would confine programs those profiles were never written to confine, and break them.
-
-**Compensating control:** Every other loaded profile enforces; unprivileged user namespaces stay restricted to the programs those profiles name.
-
-**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
-
 ### Boot loader password
 
 - CIS 1.4.1: Set Boot Loader Password in grub2 (`grub2_password`)
-- CIS 1.4.1: Set the UEFI Boot Loader Password (`grub2_uefi_password`)
 
 The images are public, so they cannot carry a boot loader password that is secret. The image guide gives the steps for setting one after install ("Hardening a fresh install"); the ISO installer does not set one yet.
 
@@ -94,22 +73,15 @@ The images are public, so they cannot carry a boot loader password that is secre
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-06-30.
 
-### Time sources
-
-- CIS 2.3.3.1: Chrony Configure Pool and Server (`chronyd_configure_pool_and_server`)
-
-chrony uses Ubuntu's time servers over NTS, which authenticates the time, configured in /etc/chrony/sources.d. The check only looks for unauthenticated pool.ntp.org entries in chrony.conf itself.
-
-**Compensating control:** Time comes from authenticated (NTS) sources.
-
-**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
-
 ### Forwarding and IPv6 router advertisements
 
-- CIS 3.3.1: Disable Kernel Parameter for IP Forwarding on IPv4 Interfaces (`sysctl_net_ipv4_ip_forward`)
-- CIS 3.3.1: Disable Kernel Parameter for IPv6 Forwarding (`sysctl_net_ipv6_conf_all_forwarding`)
-- CIS 3.3.11: Configure Accepting Router Advertisements on All IPv6 Interfaces (`sysctl_net_ipv6_conf_all_accept_ra`)
-- CIS 3.3.11: Disable Accepting Router Advertisements on all IPv6 Interfaces by Default (`sysctl_net_ipv6_conf_default_accept_ra`)
+- CIS 3.3.1.1: Disable Kernel Parameter for IP Forwarding on IPv4 Interfaces (`sysctl_net_ipv4_ip_forward`)
+- CIS 3.3.1.2: Disable Kernel Parameter for IPv4 Forwarding on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_forwarding`)
+- CIS 3.3.1.3: Disable Kernel Parameter for IPv4 Forwarding By Default (`sysctl_net_ipv4_conf_default_forwarding`)
+- CIS 3.3.2.1: Disable Kernel Parameter for IPv6 Forwarding (`sysctl_net_ipv6_conf_all_forwarding`)
+- CIS 3.3.2.2: Disable Kernel Parameter for IPv6 Forwarding by default (`sysctl_net_ipv6_conf_default_forwarding`)
+- CIS 3.3.2.7: Configure Accepting Router Advertisements on All IPv6 Interfaces (`sysctl_net_ipv6_conf_all_accept_ra`)
+- CIS 3.3.2.8: Disable Accepting Router Advertisements on all IPv6 Interfaces by Default (`sysctl_net_ipv6_conf_default_accept_ra`)
 
 Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.
 
@@ -119,8 +91,8 @@ Forwarding is on: containers reach the network through it, and so do Tailscale s
 
 ### Reverse path filtering
 
-- CIS 3.3.7: Enable Kernel Parameter to Use Reverse Path Filtering on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_rp_filter`)
-- CIS 3.3.7: Enable Kernel Parameter to Use Reverse Path Filtering on all IPv4 Interfaces by Default (`sysctl_net_ipv4_conf_default_rp_filter`)
+- CIS 3.3.1.12: Enable Kernel Parameter to Use Reverse Path Filtering on all IPv4 Interfaces (`sysctl_net_ipv4_conf_all_rp_filter`)
+- CIS 3.3.1.13: Enable Kernel Parameter to Use Reverse Path Filtering on all IPv4 Interfaces by Default (`sysctl_net_ipv4_conf_default_rp_filter`)
 
 Reverse path filtering is loose (2) rather than strict (1): strict filtering drops the asymmetric traffic of Tailscale, the remote access path.
 
@@ -128,19 +100,9 @@ Reverse path filtering is loose (2) rather than strict (1): strict filtering dro
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
-### Firewall rules for every open port
-
-- CIS 4.2.6: Ensure ufw Firewall Rules Exist for All Open Ports (`ufw_rules_for_open_ports`)
-
-Three listening sockets have no firewall rule of their own: the local DNS resolver on 127.0.0.54 (the check only recognises 127.0.0.1 as local), the DHCP client, and Tailscale's own encrypted transport, which connects outwards and works without an incoming rule. Without a rule, incoming traffic to them is denied.
-
-**Compensating control:** The firewall denies incoming traffic that no rule allows.
-
-**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
-
 ### Firewall default policy
 
-- CIS 4.2.7: Ensure ufw Default Deny Firewall Policy (`set_ufw_default_rule`)
+- CIS 4.1.5: Ensure ufw Default Policy for Routed (Forwarded) Traffic is Disabled (`ufw_disabled_routed`)
 
 The firewall denies incoming traffic by default but allows outgoing and routed traffic. Servers reach package, sync and time services out of the building, and containers and Tailscale need routed traffic; per-destination outbound rules would break whenever a service moves.
 
@@ -150,7 +112,7 @@ The firewall denies incoming traffic by default but allows outgoing and routed t
 
 ### SSH warning banner
 
-- CIS 5.1.5: Enable SSH Warning Banner (`sshd_enable_warning_banner_net`)
+- CIS 5.1.6: Enable SSH Warning Banner (`sshd_enable_warning_banner_net`)
 
 A pre-login warning banner is a legal notice, not a technical control, and does not deter an attacker who can already reach the SSH port.
 
@@ -160,7 +122,7 @@ A pre-login warning banner is a legal notice, not a technical control, and does 
 
 ### SSH key exchange algorithms
 
-- CIS 5.1.12: Use Only Strong Key Exchange algorithms (`sshd_use_strong_kex`)
+- CIS 5.1.13: Use Only Strong Key Exchange algorithms (`sshd_use_strong_kex`)
 
 The SSH server keeps the OpenSSH default key exchange list, which starts with post-quantum hybrids (ML-KEM and NTRU Prime with X25519) and has no SHA-1 or small finite-field groups. The CIS list predates ML-KEM: setting it would turn post-quantum key exchange off, a step backwards.
 
@@ -203,21 +165,9 @@ Passwords are not forced to expire. NIST SP 800-63B advises against periodic pas
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
-### Remote log collection
-
-- CIS 6.1.2.1.1: Install systemd-journal-remote Package (`package_systemd-journal-remote_installed`)
-- CIS 6.1.2.1.2: Configure systemd-journal-upload URL (`systemd_journal_upload_url`)
-- CIS 6.1.2.1.2: Configure systemd-journal-upload TLS parameters: ServerKeyFile, ServerCertificateFile and TrustedCertificateFile (`systemd_journal_upload_server_tls`)
-
-Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.
-
-**Compensating control:** Where it runs, the deployment's endpoint security agent sends its security telemetry off the server; the journal is kept on disk across reboots. Seedling is gaining log shipping to Canopy, which will cover servers that run it.
-
-**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
-
 ### Package log permissions
 
-- CIS 6.1.4.1: Verify permissions of log files (`permissions_local_var_log`)
+- CIS 6.1.3.1: Verify permissions of log files (`permissions_local_var_log`)
 
 The apt, dpkg and unattended-upgrades logs are readable by every local user, as Ubuntu creates them. They list package names and versions, which any local user can already read from the package database; the other logs meet the rule.
 

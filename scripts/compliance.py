@@ -127,7 +127,7 @@ def render_tailoring(content, register):
     entries, values = register.get("entry", []), register.get("value", [])
     ET.register_namespace("xccdf", XCCDF)
     root = ET.Element(f"{{{XCCDF}}}Tailoring", {"id": TAILORING_ID})
-    ET.SubElement(root, f"{{{XCCDF}}}benchmark", {"href": "ssg-ubuntu2404-ds.xml"})
+    ET.SubElement(root, f"{{{XCCDF}}}benchmark", {"href": "ssg-ubuntu2604-ds.xml"})
     revised = register["revised"].isoformat()
     ET.SubElement(root, f"{{{XCCDF}}}version", {"time": f"{revised}T00:00:00"}).text = revised
     profile = ET.SubElement(root, f"{{{XCCDF}}}Profile", {"id": TAILORED_PROFILE, "extends": BASE_PROFILE})
@@ -172,11 +172,12 @@ def render_hardening(content, register):
         "# Hardening",
         "",
         "The BES Linux images are benchmarked against the",
-        f"**{content.profile_title}** profile, as implemented by",
-        f"[ComplianceAsCode](https://github.com/ComplianceAsCode/content) {content.version}.",
-        "The benchmark targets Ubuntu 24.04; the images are built on a later Ubuntu LTS,",
-        "for which CIS has not yet published a benchmark, and are evaluated against the",
-        "24.04 rules unchanged.",
+        f"**{content.profile_title.removeprefix('DRAFT - ')}** profile",
+        "([CIS Ubuntu Linux benchmarks](https://www.cisecurity.org/benchmark/ubuntu_linux/)),",
+        f"as implemented by [ComplianceAsCode](https://github.com/ComplianceAsCode/content) {content.version}.",
+        *(["No ComplianceAsCode release carries this profile yet: the content is built from a",
+           "commit of their main branch, where the profile is marked as a draft. The CIS",
+           "benchmark itself is published and final."] if content.profile_title.startswith("DRAFT") else []),
         "",
         "CI scans every `cloud` and `metal` image on a booted instance and publishes the",
         "report with the build. This document lists the rules the images do not simply pass,",
@@ -195,7 +196,7 @@ def render_hardening(content, register):
         "```",
         "oscap xccdf eval --tailoring-file tailoring.xml \\",
         f"  --profile {TAILORED_PROFILE} \\",
-        "  --report report.html ssg-ubuntu2404-ds.xml",
+        "  --report report.html ssg-ubuntu2604-ds.xml",
         "```",
         "",
     ]

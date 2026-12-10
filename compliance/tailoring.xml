@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xccdf:Tailoring xmlns:xccdf="http://checklists.nist.gov/xccdf/1.2" id="xccdf_au.com.beyondessential_tailoring_cis_level1_server_bes">
-  <xccdf:benchmark href="ssg-ubuntu2404-ds.xml" />
+  <xccdf:benchmark href="ssg-ubuntu2604-ds.xml" />
   <xccdf:version time="2026-12-10T00:00:00">2026-12-10</xccdf:version>
   <xccdf:Profile id="xccdf_au.com.beyondessential_profile_cis_level1_server_bes" extends="xccdf_org.ssgproject.content_profile_cis_level1_server">
-    <xccdf:title>CIS Ubuntu Linux 24.04 LTS Benchmark for Level 1 - Server, tailored for BES Linux images</xccdf:title>
+    <xccdf:title>DRAFT - CIS Ubuntu Linux 26.04 LTS Benchmark for Level 1 - Server, tailored for BES Linux images</xccdf:title>
     <xccdf:description>Generated from compliance/register.toml in github.com/beyondessential/linux-images. Leaves out the rules the register gives as alternative or deviation, with the reason as a remark.</xccdf:description>
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_ufw_removed" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_nftables_rules_permanent" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_service_nftables_enabled" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_set_nftables_base_chain" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_set_nftables_loopback_traffic" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_set_nftables_table" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_timesyncd_installed" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_service_chronyd_disabled" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_rsync_removed" selected="false" />
@@ -20,7 +14,6 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_enable_warning_banner_net" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sudo_require_reauthentication" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_grub2_password" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_grub2_uefi_password" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_aide_installed" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_aide_build_database" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_all_rp_filter" selected="false" />
@@ -30,38 +23,17 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ucredit" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_lcredit" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ocredit" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_systemd-journal-remote_installed" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_url" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_server_tls" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_use_strong_kex" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_kernel_module_usb-storage_disabled" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_ip_forward" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_all_forwarding" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_all_accept_ra" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_default_accept_ra" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_set_ufw_default_rule" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_ufw_rules_for_open_ports" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_chronyd_configure_pool_and_server" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_all_forwarding" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_default_forwarding" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_default_forwarding" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_ufw_disabled_routed" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_permissions_local_var_log" selected="false" />
-    <xccdf:select idref="xccdf_org.ssgproject.content_rule_all_apparmor_profiles_in_enforce_complain_mode" selected="false" />
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_ufw_removed">
-      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_nftables_rules_permanent">
-      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_service_nftables_enabled">
-      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_set_nftables_base_chain">
-      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_set_nftables_loopback_traffic">
-      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_set_nftables_table">
-      <xccdf:remark>alternative: CIS asks for exactly one firewall front end and accepts ufw, nftables or iptables. The images use ufw, so the rules for configuring nftables directly, and the rule that removes ufw, do not apply.</xccdf:remark>
-    </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_timesyncd_installed">
       <xccdf:remark>alternative: CIS asks for exactly one time synchronisation daemon and accepts chrony or systemd-timesyncd. The images use chrony, the Ubuntu default since 26.04, and mask systemd-timesyncd.</xccdf:remark>
     </xccdf:refine-rule>
@@ -87,9 +59,6 @@
       <xccdf:remark>deviation: The login user has passwordless sudo. Asking for the login password again protects nothing when that password is the secret an attacker has, and the intended access paths (SSH keys, Tailscale SSH) authenticate the person without a password.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_grub2_password">
-      <xccdf:remark>deviation: The images are public, so they cannot carry a boot loader password that is secret. The image guide gives the steps for setting one after install ("Hardening a fresh install"); the ISO installer does not set one yet.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_grub2_uefi_password">
       <xccdf:remark>deviation: The images are public, so they cannot carry a boot loader password that is secret. The image guide gives the steps for setting one after install ("Hardening a fresh install"); the ISO installer does not set one yet.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_aide_installed">
@@ -119,15 +88,6 @@
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_password_pam_ocredit">
       <xccdf:remark>deviation: Passwords are not required to contain digits, upper and lower case letters and symbols. NIST SP 800-63B advises against composition rules: they push people towards predictable passwords such as "Password1!" and add little strength. Length and a dictionary check do the work instead.</xccdf:remark>
     </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_systemd-journal-remote_installed">
-      <xccdf:remark>deviation: Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_url">
-      <xccdf:remark>deviation: Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_systemd_journal_upload_server_tls">
-      <xccdf:remark>deviation: Logs are not shipped to a central log server: deployments have none, and the images cannot name one. Shipping only works once a deployment has a collector to send to, with its own certificates.</xccdf:remark>
-    </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sshd_use_strong_kex">
       <xccdf:remark>deviation: The SSH server keeps the OpenSSH default key exchange list, which starts with post-quantum hybrids (ML-KEM and NTRU Prime with X25519) and has no SHA-1 or small finite-field groups. The CIS list predates ML-KEM: setting it would turn post-quantum key exchange off, a step backwards.</xccdf:remark>
     </xccdf:refine-rule>
@@ -146,20 +106,20 @@
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_default_accept_ra">
       <xccdf:remark>deviation: Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.</xccdf:remark>
     </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_set_ufw_default_rule">
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_all_forwarding">
+      <xccdf:remark>deviation: Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv4_conf_default_forwarding">
+      <xccdf:remark>deviation: Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_default_forwarding">
+      <xccdf:remark>deviation: Forwarding is on: containers reach the network through it, and so do Tailscale subnet routing and the NAT64 gateway of Seedling. Router advertisements are accepted because they carry the IPv6 default route on most networks the servers join.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_ufw_disabled_routed">
       <xccdf:remark>deviation: The firewall denies incoming traffic by default but allows outgoing and routed traffic. Servers reach package, sync and time services out of the building, and containers and Tailscale need routed traffic; per-destination outbound rules would break whenever a service moves.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_ufw_rules_for_open_ports">
-      <xccdf:remark>deviation: Three listening sockets have no firewall rule of their own: the local DNS resolver on 127.0.0.54 (the check only recognises 127.0.0.1 as local), the DHCP client, and Tailscale's own encrypted transport, which connects outwards and works without an incoming rule. Without a rule, incoming traffic to them is denied.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_chronyd_configure_pool_and_server">
-      <xccdf:remark>deviation: chrony uses Ubuntu's time servers over NTS, which authenticates the time, configured in /etc/chrony/sources.d. The check only looks for unauthenticated pool.ntp.org entries in chrony.conf itself.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_permissions_local_var_log">
       <xccdf:remark>deviation: The apt, dpkg and unattended-upgrades logs are readable by every local user, as Ubuntu creates them. They list package names and versions, which any local user can already read from the package database; the other logs meet the rule.</xccdf:remark>
-    </xccdf:refine-rule>
-    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_all_apparmor_profiles_in_enforce_complain_mode">
-      <xccdf:remark>deviation: Ubuntu ships some AppArmor profiles in its unconfined mode on purpose: they exist to let named programs (browsers, sandboxes, container tools) create user namespaces, which Ubuntu otherwise restricts. Switching them to complain or enforce mode would confine programs those profiles were never written to confine, and break them.</xccdf:remark>
     </xccdf:refine-rule>
   </xccdf:Profile>
 </xccdf:Tailoring>

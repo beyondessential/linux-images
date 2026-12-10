@@ -8,14 +8,13 @@ baseline and why they differ where they do.
 ## Baseline
 
 r[compliance.baseline]
-The baseline is the CIS Ubuntu Linux 24.04 LTS Benchmark, Level 1 - Server
-profile, as implemented by a pinned release of the ComplianceAsCode content.
-The images are built on a later Ubuntu release than the benchmark targets,
-so the content must be made to accept the release the images are built on,
-and otherwise evaluate every rule of the profile unchanged.
+The baseline is the CIS Ubuntu Linux 26.04 LTS Benchmark v1.0.0, Level 1 -
+Server profile, as implemented by the ComplianceAsCode content, evaluating
+every rule of the profile unchanged. Where no release of the content carries
+the profile, a commit that does may be used instead.
 
 r[compliance.baseline.pinned]
-The release of the ComplianceAsCode content must be pinned in the
+The release or commit of the ComplianceAsCode content must be pinned in the
 repository, so that a scan result can only change because the images
 changed or the pin was moved on purpose.
 
