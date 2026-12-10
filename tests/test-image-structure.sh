@@ -732,6 +732,10 @@ for setting in \
     "kernel.io_uring_disabled = 1" \
     "fs.suid_dumpable = 0" \
     "net.ipv4.conf.*.accept_source_route = 0" \
+    "net.ipv4.conf.all.accept_source_route = 0" \
+    "net.ipv6.conf.default.accept_source_route = 0" \
+    "net.ipv4.conf.default.send_redirects = 0" \
+    "net.ipv4.conf.all.secure_redirects = 0" \
     "net.ipv4.conf.*.send_redirects = 0" \
     "net.ipv4.conf.*.rp_filter = 2" \
     "net.ipv4.tcp_syncookies = 1"; do
