@@ -1,0 +1,6 @@
+// Refuse repositories that are unsigned, weakly signed, or that lose their
+// signature, and check the dates of Release files (r[image.packages.sources]).
+Acquire::AllowInsecureRepositories "0";
+Acquire::AllowWeakRepositories "0";
+Acquire::AllowDowngradeToInsecureRepositories "0";
+Acquire::Check-Date "true";

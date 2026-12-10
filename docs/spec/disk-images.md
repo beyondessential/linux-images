@@ -161,6 +161,13 @@ r[image.packages.upki]
 upki must be pre-installed from the bes-tools repo, with its periodic refresh
 of certificate revocation data enabled.
 
+r[image.packages.sources]
+The image must fetch Ubuntu packages over HTTPS only. On EC2 it must use the
+region's Ubuntu mirror, and elsewhere Ubuntu's own archive. Security updates
+must come from Ubuntu's security archive. APT
+must refuse a repository that is unsigned or weakly signed, or that loses its
+signature, and must check the dates of its Release files.
+
 r[image.packages.security-updates]
 The image must install updates from the distribution's security pocket
 automatically, once a day, and nothing else automatically. It must never
@@ -501,7 +508,8 @@ INFO level; give a client 60 seconds to authenticate; allow 4 authentication
 attempts per connection, 10 sessions per connection and at most 10
 unauthenticated connections before it starts refusing them (refusing them all
 at 60); and drop a client that has not answered for 15 minutes. It must offer
-only authenticated ciphers or counter mode ciphers, and only SHA-2 MACs. It
+only authenticated ciphers or counter mode ciphers, and only SHA-2 MACs, and
+must refuse GSSAPI authentication. It
 must accept only these key types, for users and for its own host keys: ECDSA
 P-384, RSA of 3072 bits or more, and Ed25519 (for users, also Ed25519 FIDO
 security keys). Ed25519 is accepted as a transition measure, until the
@@ -531,7 +539,15 @@ the file system has grown since. journald's own free-space reserve stays in
 place.
 
 r[image.hardening.core-dumps]
-Processes must not write core dumps.
+Processes must not write core dumps, and systemd must neither store core
+dumps nor process them into backtraces. No limits file may allow unlimited
+core dumps.
+
+r[image.hardening.banners]
+The local and remote login banners must say that use is for authorised users
+and may be monitored, and must not name the operating system or its version.
+SSH must show the remote banner before authentication.
+Every message-of-the-day file that PAM shows must be named explicitly.
 
 r[image.hardening.su]
 No user may use `su` to become another user; root may. Changing user is done
