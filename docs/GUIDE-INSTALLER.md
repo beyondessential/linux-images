@@ -307,6 +307,8 @@ A `password-hash` cannot be checked, so the installer uses it as given: make sur
 
 After the install, follow [Hardening a fresh install](./GUIDE-IMAGES.md#hardening-a-fresh-install): in particular, once your SSH key works, turn SSH password login off.
 
+See [the keys the servers accept](./GUIDE-IMAGES.md#use-ssh-keys-and-turn-off-ssh-password-login) before adding SSH keys here: ECDSA P-384 is recommended, and P-256 keys are refused.
+
 This is also where you can enter a Tailscale Authkey if you have one, using Alt+t, or set SSH keys for the `ubuntu` users, using Alt+s.
 Typing correct authkeys or SSH keys without copy-paste is difficult, so if you have your public keys in GitHub, you can also enter your username using Alt+g and we'll fetch the keys (requires network).
 

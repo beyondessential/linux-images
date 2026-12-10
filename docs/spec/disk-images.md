@@ -501,7 +501,11 @@ attempts per connection, 10 sessions per connection and at most 10
 unauthenticated connections before it starts refusing them (refusing them all
 at 60); and drop a client that has not answered for 15 minutes. It must offer
 only authenticated ciphers or counter mode ciphers, and only SHA-2 MACs. It
-must refuse RSA keys shorter than 3072 bits. Only members of the `ssh-users`
+must accept only these key types, for users and for its own host keys: ECDSA
+P-384, RSA of 3072 bits or more, and Ed25519 (for users, also Ed25519 FIDO
+security keys). Ed25519 is accepted as a transition measure, until the
+server's SSH supports hybrid post-quantum keys; ECDSA P-256 and P-521 are
+refused. Only members of the `ssh-users`
 group may log in, and the `ubuntu` account must be a member. Its
 configuration must be readable by root only, and must take precedence over
 any later drop-in that sets the same options.
@@ -705,7 +709,8 @@ r[image.credentials.host-key-regen]
 A service must be installed and enabled that regenerates SSH host keys on
 first boot when they are missing. The service must run before the SSH
 daemon starts and must be conditioned on a host key file not existing so
-that it is a no-op on subsequent boots.
+that it is a no-op on subsequent boots. It must make an Ed25519 key, an ECDSA
+P-384 key and an RSA key of 3072 bits.
 
 ## Cloud-Init
 

@@ -823,6 +823,8 @@ check "SSH configuration is root-only" bash -c '[ "$(stat -c %a "$1/etc/ssh/sshd
 check "SSH configuration parses with the hardening settings" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -qx "maxauthtries 4"' _ "$MNT"
 check "SSH logins are limited to ssh-users" bash -c 'grep -qx "AllowGroups ssh-users" "$1/etc/ssh/sshd_config.d/10-bes-hardening.conf" && chroot "$1" id -nG ubuntu | grep -qw ssh-users' _ "$MNT"
 check "SSH refuses short RSA keys" grep -qx "RequiredRSASize 3072" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
+check "SSH refuses P-256 and P-521 keys" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -E "^(pubkeyacceptedalgorithms|hostkeyalgorithms) " > "$2" && [ "$(wc -l < "$2")" = 2 ] && ! grep -qE "nistp256|nistp521" "$2"' _ "$MNT" "$(mktemp)"
+check "host keys are made as P-384 and RSA 3072" bash -c 'grep -q -- "-t ecdsa -b 384" "$1" && grep -q -- "-t rsa -b 3072" "$1" && ! grep -q "ssh-keygen -A" "$1"' _ "$MNT/etc/systemd/system/bes-ssh-keygen.service"
 # r[verify image.hardening.optical-drives]
 if [ "$VARIANT" = cloud ]; then
     check "cloud images keep optical drives" test ! -e "$MNT/etc/modprobe.d/bes-no-optical.conf"
