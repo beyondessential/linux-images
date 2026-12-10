@@ -832,7 +832,7 @@ fi
 # r[verify image.hardening.cron]
 check "only root may use cron and at" bash -c '[ "$(cat "$1/etc/cron.allow")" = root ] && [ "$(cat "$1/etc/at.allow")" = root ]' _ "$MNT"
 check "crontab is root-only" bash -c '[ "$(stat -c %a "$1/etc/crontab")" = 600 ] && [ "$(stat -c %a "$1/etc/cron.daily")" = 700 ]' _ "$MNT"
-check "cron.allow belongs to the crontab group" bash -c '[ "$(stat -c %G "$1/etc/cron.allow")" = crontab ]' _ "$MNT"
+check "cron.allow belongs to the crontab group" bash -c '[ "$(chroot "$1" stat -c %G /etc/cron.allow)" = crontab ]' _ "$MNT"
 # r[verify image.hardening.journal]
 check "journal is persistent and compressed" bash -c 'grep -qx "Storage=persistent" "$1" && grep -qx "Compress=yes" "$1" && grep -qx "ForwardToSyslog=no" "$1"' _ "$MNT/etc/systemd/journald.conf.d/50-bes.conf"
 # r[verify image.hardening.core-dumps]
