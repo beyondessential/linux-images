@@ -77,6 +77,16 @@ pre-hashed password in crypt(3) format (e.g. `"$6$rounds=4096$..."`).
 If both are present, `password-hash` takes priority and `password` is
 ignored.
 
+r[installer.password-quality]
+The installer must reject a login password that the installed system's
+password quality rules (`r[image.hardening.password-quality]`) would reject,
+and must give the reason the rules give. In the TUI, a password must be
+checked when it is entered, before the user is asked to confirm it, and the
+user must not be able to advance with a rejected password. A `password` in
+the configuration file must be checked before anything is written to disk; a
+rejected one must stop the install with the reason. A `password-hash` cannot
+be checked and is used as given.
+
 r[installer.config.timezone]
 The `timezone` field is a string containing an IANA timezone name (e.g.
 `"Pacific/Auckland"`). The default is `"UTC"`.

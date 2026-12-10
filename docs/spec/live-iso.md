@@ -1,5 +1,10 @@
 # Live ISO
 
+r[iso.password-quality]
+The live system must carry the password quality checker and dictionary, and
+the same password quality rules file as the image, so that the installer can
+check a password against the rules the installed system enforces.
+
 r[iso.format]
 The live ISO must be a valid ISO9660 image produced by `xorriso`. It must be
 bootable when attached as optical media in virtual machines (VirtualBox, QEMU)

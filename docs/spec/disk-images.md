@@ -462,6 +462,23 @@ r[image.hardening.temp-mounts]
 emptied at boot; `/var/tmp` is on disk and keeps its contents across reboots.
 Each must be writable by every user, with the sticky bit set.
 
+r[image.hardening.password-quality]
+A password set for any account, root included, must be rejected unless it
+has at least 14 characters, is not based on a dictionary word, repeats no
+character more than 3 times in a row, and, when it replaces a password,
+differs from it in at least 2 characters and from each of the previous 24.
+The rules must not require particular classes of character. The rules must
+be in `/etc/security/pwquality.conf.d/50-bes.conf`, the file that the
+installer checks against and that the managed-server baseline writes.
+
+> Character class requirements are left out on NIST SP 800-63B's advice:
+> they push people towards predictable passwords and add little strength.
+
+r[image.hardening.lockout]
+After 4 consecutive failed password authentications, an account must be
+refused for 900 seconds. Authentication that does not use the account's
+password, such as SSH keys, must not count towards the limit.
+
 ## Firewall
 
 r[image.firewall.policy]
