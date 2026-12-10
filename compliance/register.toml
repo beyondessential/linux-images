@@ -41,7 +41,12 @@ and the daemon is masked instead (service_rsyncd_disabled, which passes).
 
 [[entry]]
 title = "Logging daemon"
-rules = ["package_rsyslog_installed"]
+rules = [
+    "package_rsyslog_installed",
+    "service_rsyslog_enabled",
+    "rsyslog_filecreatemode",
+    "journald_forward_to_syslog",
+]
 status = "alternative"
 reason = """
 CIS accepts either journald or rsyslog as the system's log store. The images
@@ -247,3 +252,23 @@ compensating = "None needed: the logs hold nothing that is not already readable.
 accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 
+[[entry]]
+title = "Time sources"
+rules = ["chronyd_specify_remote_server"]
+status = "deviation"
+reason = """
+chrony uses Ubuntu's time servers over NTS, which authenticates the time,
+configured in /etc/chrony/sources.d. The check only looks for server or pool
+lines in chrony.conf itself.
+"""
+compensating = "Time comes from authenticated (NTS) sources."
+accepted_by = "Félix Saparelli"
+review_by = 2027-12-31
+
+[[value]]
+id = "sysctl_kernel_kptr_restrict_value"
+value = "2"
+reason = """
+Kernel pointers are hidden from every user, root included (2), which is
+stricter than the benchmark's 1, which hides them from unprivileged users only.
+"""

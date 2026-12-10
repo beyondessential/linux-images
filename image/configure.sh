@@ -29,11 +29,10 @@ echo "--- configure.sh: arch=$ARCH variant=$VARIANT grub_target=$GRUB_TARGET ---
 # Modern Ubuntu (>=24.04) uses DEB822 format.
 UBUNTU_SUITE="${UBUNTU_SUITE:-resolute}"
 
-if [ "$ARCH" = "arm64" ]; then
-    MIRROR="http://ports.ubuntu.com/ubuntu-ports"
-else
-    MIRROR="http://archive.ubuntu.com/ubuntu"
-fi
+# r[impl image.packages.sources]: over HTTPS, from Ubuntu's own archive. From
+# 26.04, arm64 is in the main archive too rather than on ports.ubuntu.com.
+MIRROR="https://archive.ubuntu.com/ubuntu"
+SECURITY_MIRROR="https://security.ubuntu.com/ubuntu"
 
 cat > /etc/apt/sources.list.d/ubuntu.sources << EOF
 Types: deb
@@ -43,7 +42,7 @@ Components: main restricted universe
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 
 Types: deb
-URIs: $MIRROR
+URIs: $SECURITY_MIRROR
 Suites: $UBUNTU_SUITE-security
 Components: main restricted universe
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
@@ -112,6 +111,9 @@ fi
 mkdir -p /etc/needrestart/conf.d
 install -m 644 /tmp/files/needrestart/50-bes-autorestart.conf \
     /etc/needrestart/conf.d/50-bes-autorestart.conf
+
+# r[impl image.packages.sources]
+install -m 644 /tmp/files/hardening/60-bes-apt-strict /etc/apt/apt.conf.d/60-bes-apt-strict
 
 # r[impl image.packages.security-updates]
 install -m 644 /tmp/files/20auto-upgrades /etc/apt/apt.conf.d/20auto-upgrades
@@ -462,6 +464,7 @@ fi
 systemctl enable ssh
 # r[impl image.hardening.ssh]: the server's configuration is readable by root only.
 chmod 600 /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf
+chmod 700 /etc/ssh/sshd_config.d
 
 # r[impl image.credentials.host-key-regen]
 install -m 644 /tmp/files/systemd/bes-ssh-keygen.service /etc/systemd/system/bes-ssh-keygen.service
@@ -473,7 +476,7 @@ systemctl enable bes-ssh-keygen.service
 # r[impl image.hardening.cron]: only root schedules jobs, and only root can
 # read the system's job definitions.
 chmod 600 /etc/crontab
-chmod 700 /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly
+chmod 700 /etc/cron.d /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly /etc/cron.yearly
 for f in /etc/cron.allow /etc/at.allow; do
     echo root > "$f"
     chmod 640 "$f"
@@ -495,6 +498,14 @@ fi
 install -m 644 /tmp/files/hardening/50-bes-coredumps.conf /etc/security/limits.d/50-bes-coredumps.conf
 grep -qE '^\*[[:space:]]+hard[[:space:]]+core[[:space:]]+0' /etc/security/limits.conf \
     || printf '*\thard\tcore\t0\n' >> /etc/security/limits.conf
+# systemd's own limits file sorts first and allows unlimited core dumps.
+sed -i -E 's/^(\*|root)([[:space:]]+hard[[:space:]]+core[[:space:]]+)infinity$/\1\20/' /etc/security/limits.d/10-coredump-debian.conf
+! grep -qE '^[^#].*hard[[:space:]]+core[[:space:]]+infinity' /etc/security/limits.d/10-coredump-debian.conf || {
+    echo "10-coredump-debian.conf still allows unlimited core dumps" >&2
+    exit 1
+}
+mkdir -p /etc/systemd/coredump.conf.d
+install -m 644 /tmp/files/hardening/50-bes-coredump.conf /etc/systemd/coredump.conf.d/50-bes.conf
 
 # r[impl image.hardening.su]: su is refused to everyone (sudo is the way to
 # change user), through a group that has no members.
@@ -507,6 +518,22 @@ grep -q '^auth[[:space:]]*required[[:space:]]*pam_wheel.so use_uid group=sugroup
 # later pam-auth-update keeps the change.
 sed -i 's/[[:space:]]nullok\b//' /usr/share/pam-configs/unix /etc/pam.d/common-auth /etc/pam.d/common-password
 ! grep -q nullok /etc/pam.d/common-auth || { echo "nullok is still in common-auth" >&2; exit 1; }
+
+# r[impl image.hardening.banners]: the login banners name no operating system
+# or version, and the message of the day comes from named files only.
+install -m 644 /tmp/files/hardening/issue /etc/issue
+install -m 644 /tmp/files/hardening/issue /etc/issue.net
+# The dynamic message of the day keeps its other parts, but not the header
+# that names the release.
+[ -f /etc/update-motd.d/00-header ] && chmod -x /etc/update-motd.d/00-header
+for f in /etc/pam.d/login /etc/pam.d/sshd /etc/pam.d/remote; do
+    [ -f "$f" ] || continue
+    sed -i -E 's|^(session[[:space:]]+optional[[:space:]]+pam_motd\.so)[[:space:]]+noupdate$|\1 motd=/etc/motd noupdate|' "$f"
+done
+! grep -qE '^session[[:space:]]+optional[[:space:]]+pam_motd\.so[[:space:]]+noupdate$' /etc/pam.d/login /etc/pam.d/sshd || {
+    echo "a pam_motd line still names no message file" >&2
+    exit 1
+}
 
 # r[impl image.hardening.user-files]: start-up files of new and existing users
 # are not readable by others.
@@ -602,6 +629,13 @@ fi
 # makes them with the key types the image requires.
 cat > /etc/cloud/cloud.cfg.d/90-bes-ssh-keys.cfg << 'EOF'
 ssh_genkeytypes: []
+EOF
+
+# r[impl image.packages.sources]: keep the image's HTTPS sources, rather than
+# the plain-HTTP regional mirror cloud-init would otherwise put in on a cloud.
+cat > /etc/cloud/cloud.cfg.d/90-bes-apt-sources.cfg << 'EOF'
+apt:
+  preserve_sources_list: true
 EOF
 
 # Allow the default user to sudo without password (cloud-init default)

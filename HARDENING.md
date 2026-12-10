@@ -16,8 +16,8 @@ and why. Every other rule of the profile is expected to pass.
 
 | Status | Rules | Meaning |
 |---|---|---|
-| Alternative | 4 | CIS accepts another way, and the images meet the recommendation that way. |
-| Deviation | 25 | The images knowingly do not meet the rule, for the reason given. |
+| Alternative | 7 | CIS accepts another way, and the images meet the recommendation that way. |
+| Deviation | 26 | The images knowingly do not meet the rule, for the reason given. |
 | Planned | 0 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
@@ -47,7 +47,10 @@ CIS asks for exactly one time synchronisation daemon and accepts chrony or syste
 
 ### Logging daemon
 
+- CIS 6.1.1.1.3: Ensure journald is configured to send logs to rsyslog (`journald_forward_to_syslog`)
 - CIS 6.1.2.1: Ensure rsyslog is Installed (`package_rsyslog_installed`)
+- CIS 6.1.2.2: Enable rsyslog Service (`service_rsyslog_enabled`)
+- CIS 6.1.2.3: Ensure rsyslog Default File Permissions Configured (`rsyslog_filecreatemode`)
 
 CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages.
 
@@ -72,6 +75,16 @@ The images are public, so they cannot carry a boot loader password that is secre
 **Compensating control:** Full-disk encryption on metal and Pi images.
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-06-30.
+
+### Time sources
+
+- CIS 2.3.3.1: A remote time server for Chrony is configured (`chronyd_specify_remote_server`)
+
+chrony uses Ubuntu's time servers over NTS, which authenticates the time, configured in /etc/chrony/sources.d. The check only looks for server or pool lines in chrony.conf itself.
+
+**Compensating control:** Time comes from authenticated (NTS) sources.
+
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
 ### Forwarding and IPv6 router advertisements
 
@@ -185,3 +198,9 @@ AIDE file integrity checking is left to the endpoint security agent that each de
 **Compensating control:** The deployment's endpoint security agent.
 
 **Accepted by:** Félix Saparelli. **Review by:** 2027-06-30.
+
+## Values
+
+| Variable | Value | Reason |
+|---|---|---|
+| `sysctl_kernel_kptr_restrict_value` | `2` | Kernel pointers are hidden from every user, root included (2), which is stricter than the benchmark's 1, which hides them from unprivileged users only. |

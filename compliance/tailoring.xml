@@ -9,6 +9,9 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_service_chronyd_disabled" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_rsync_removed" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_package_rsyslog_installed" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_service_rsyslog_enabled" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_rsyslog_filecreatemode" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_journald_forward_to_syslog" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_accounts_maximum_age_login_defs" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_account_disable_post_pw_expiration" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sshd_enable_warning_banner_net" selected="false" />
@@ -34,6 +37,8 @@
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_sysctl_net_ipv6_conf_default_forwarding" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_ufw_disabled_routed" selected="false" />
     <xccdf:select idref="xccdf_org.ssgproject.content_rule_permissions_local_var_log" selected="false" />
+    <xccdf:select idref="xccdf_org.ssgproject.content_rule_chronyd_specify_remote_server" selected="false" />
+    <xccdf:set-value idref="xccdf_org.ssgproject.content_value_sysctl_kernel_kptr_restrict_value">2</xccdf:set-value>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_timesyncd_installed">
       <xccdf:remark>alternative: CIS asks for exactly one time synchronisation daemon and accepts chrony or systemd-timesyncd. The images use chrony, the Ubuntu default since 26.04, and mask systemd-timesyncd.</xccdf:remark>
     </xccdf:refine-rule>
@@ -44,6 +49,15 @@
       <xccdf:remark>alternative: CIS accepts either removing rsync or keeping the rsync daemon from running. The rsync client is used for maintenance and data moves, so the package stays and the daemon is masked instead (service_rsyncd_disabled, which passes).</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_package_rsyslog_installed">
+      <xccdf:remark>alternative: CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_service_rsyslog_enabled">
+      <xccdf:remark>alternative: CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_rsyslog_filecreatemode">
+      <xccdf:remark>alternative: CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_journald_forward_to_syslog">
       <xccdf:remark>alternative: CIS accepts either journald or rsyslog as the system's log store. The images use journald alone, kept on disk and compressed; rsyslog would only keep a second copy of the same messages.</xccdf:remark>
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_accounts_maximum_age_login_defs">
@@ -120,6 +134,9 @@
     </xccdf:refine-rule>
     <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_permissions_local_var_log">
       <xccdf:remark>deviation: The apt, dpkg and unattended-upgrades logs are readable by every local user, as Ubuntu creates them. They list package names and versions, which any local user can already read from the package database; the other logs meet the rule.</xccdf:remark>
+    </xccdf:refine-rule>
+    <xccdf:refine-rule idref="xccdf_org.ssgproject.content_rule_chronyd_specify_remote_server">
+      <xccdf:remark>deviation: chrony uses Ubuntu's time servers over NTS, which authenticates the time, configured in /etc/chrony/sources.d. The check only looks for server or pool lines in chrony.conf itself.</xccdf:remark>
     </xccdf:refine-rule>
   </xccdf:Profile>
 </xccdf:Tailoring>

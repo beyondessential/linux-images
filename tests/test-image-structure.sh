@@ -822,6 +822,7 @@ check "SSH offers only SHA-2 MACs" bash -c '! grep "^MACs" "$1" | grep -qiE "sha
 check "SSH configuration is root-only" bash -c '[ "$(stat -c %a "$1/etc/ssh/sshd_config")" = 600 ] && ! find "$1/etc/ssh/sshd_config.d" -name "*.conf" ! -perm 600 | grep -q .' _ "$MNT"
 check "SSH configuration parses with the hardening settings" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -qx "maxauthtries 4"' _ "$MNT"
 check "SSH logins are limited to ssh-users" bash -c 'grep -qx "AllowGroups ssh-users" "$1/etc/ssh/sshd_config.d/10-bes-hardening.conf" && chroot "$1" id -nG ubuntu | grep -qw ssh-users' _ "$MNT"
+check "SSH refuses GSSAPI" grep -qx "GSSAPIAuthentication no" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
 check "SSH forwards nothing" grep -qx "DisableForwarding yes" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
 check "SSH refuses short RSA keys" grep -qx "RequiredRSASize 3072" "$MNT/etc/ssh/sshd_config.d/10-bes-hardening.conf"
 check "SSH refuses P-256 and P-521 keys" bash -c 'chroot "$1" /usr/sbin/sshd -G -f /etc/ssh/sshd_config 2>/dev/null | grep -E "^(pubkeyacceptedalgorithms|hostkeyalgorithms) " > "$2" && [ "$(wc -l < "$2")" = 2 ] && ! grep -qE "nistp256|nistp521" "$2"' _ "$MNT" "$(mktemp)"
@@ -848,6 +849,12 @@ check "ufw accepts loopback traffic" bash -c 'grep -q "^### tuple ### allow any 
 check "ufw drops spoofed loopback sources" bash -c 'grep -q -- "-s 127.0.0.0/8 -j DROP" "$1/etc/ufw/user.rules" && grep -q -- "-s ::1 -j DROP" "$1/etc/ufw/user6.rules"' _ "$MNT"
 # r[verify image.firewall.kernel-settings]
 check "ufw keeps martian logging on" grep -qx "net/ipv4/conf/all/log_martians=1" "$MNT/etc/ufw/sysctl.conf"
+check "no limits file allows unlimited core dumps" bash -c '! grep -rqE "^[^#].*hard[[:space:]]+core[[:space:]]+infinity" "$1/etc/security/limits.d"' _ "$MNT"
+check "systemd stores no core dumps" grep -qx "Storage=none" "$MNT/etc/systemd/coredump.conf.d/50-bes.conf"
+# r[verify image.hardening.banners]
+check "login banners name no operating system" bash -c '! grep -qiE "ubuntu|\\[rsv]" "$1/etc/issue" "$1/etc/issue.net"' _ "$MNT"
+check "the dynamic message of the day does not name the release" bash -c '[ ! -x "$1/etc/update-motd.d/00-header" ]' _ "$MNT"
+check "pam_motd names its message files" bash -c '! grep -hE "^session.*pam_motd\.so" "$1/etc/pam.d/login" "$1/etc/pam.d/sshd" | grep -qv "motd="' _ "$MNT"
 # r[verify image.hardening.su]
 check "su requires the empty sugroup" bash -c 'grep -q "^auth[[:space:]]*required[[:space:]]*pam_wheel.so use_uid group=sugroup" "$1/etc/pam.d/su" && [ -z "$(chroot "$1" getent group sugroup | cut -d: -f4)" ]' _ "$MNT"
 # r[verify image.hardening.empty-passwords]
@@ -857,6 +864,11 @@ check "user start-up files are not readable by others" bash -c '! find "$1/etc/s
 # r[verify image.hardening.kernel-parameters]
 check "martian packets are logged" grep -qx "net.ipv4.conf.all.log_martians = 1" "$MNT/etc/sysctl.d/99-bes-hardening.conf"
 
+# r[verify image.packages.sources]
+check "Ubuntu sources use HTTPS" bash -c '! grep -E "^URIs:" "$1" | grep -qv "https://"' _ "$MNT/etc/apt/sources.list.d/ubuntu.sources"
+check "cloud-init keeps the image's sources" grep -qx "  preserve_sources_list: true" "$MNT/etc/cloud/cloud.cfg.d/90-bes-apt-sources.cfg"
+check "APT refuses insecure repositories" bash -c 'chroot "$1" apt-config dump Acquire::AllowInsecureRepositories | grep -q "\"0\""' _ "$MNT"
+check "APT checks Release dates" grep -qx 'Acquire::Check-Date "true";' "$MNT/etc/apt/apt.conf.d/60-bes-apt-strict"
 # r[verify image.packages.security-updates]
 check "unattended-upgrades is installed" bash -c 'chroot "$1" dpkg-query -W -f="\${Status}" unattended-upgrades | grep -qx "install ok installed"' _ "$MNT"
 check "security updates are enabled" grep -qF 'APT::Periodic::Unattended-Upgrade "1";' "$MNT/etc/apt/apt.conf.d/20auto-upgrades"
