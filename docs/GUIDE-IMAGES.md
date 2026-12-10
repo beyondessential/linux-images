@@ -112,6 +112,8 @@ Which keys the servers accept:
   It will be refused once the servers support hybrid post-quantum keys.
 - **Not accepted:** ECDSA P-256 and P-521, including P-256 FIDO security keys (`sk-ecdsa`).
 
+SSH forwards nothing: no port tunnels (`ssh -L`, `-R`), agent forwarding (`ssh -A`) or X11. Reach services on a server over Tailscale instead.
+
 Hybrid post-quantum keys (`ssh-keygen -t mldsa44-ed25519`, in recent OpenSSH releases) are not supported yet: the SSH server on these images is too old for them.
 The connection itself already uses post-quantum key exchange.
 Remote access over Tailscale SSH does not use passwords either.
