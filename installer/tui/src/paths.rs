@@ -77,6 +77,9 @@ pub const IP: &str = "/usr/sbin/ip";
 pub const NETPLAN: &str = "/usr/sbin/netplan";
 pub const TAILSCALE: &str = "/usr/bin/tailscale";
 
+// libpwquality-tools
+pub const PWSCORE: &str = "/usr/bin/pwscore";
+
 // Binaries executed directly by the installer in the live ISO environment.
 // `chroot` is checked separately (see CHROOT_CANDIDATES — it can live at
 // any of multiple paths depending on which coreutils alternative shipped).
@@ -108,6 +111,7 @@ const ISO_PATHS: &[(&str, &str)] = &[
     ("ip", IP),
     ("netplan", NETPLAN),
     ("tailscale", TAILSCALE),
+    ("pwscore", PWSCORE),
 ];
 
 // Binaries invoked inside a chroot into the target system (not needed in the

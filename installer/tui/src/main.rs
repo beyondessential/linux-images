@@ -15,6 +15,7 @@ mod encryption;
 mod firstboot;
 mod hostname_template;
 mod net;
+mod password_policy;
 mod paths;
 mod plan;
 mod run;
@@ -84,6 +85,12 @@ pub(crate) struct Cli {
     /// navigation to reach the screen under test.
     #[arg(long)]
     pub start_screen: Option<String>,
+
+    /// Accept any login password instead of checking it against the password
+    /// quality rules. Only with --dry-run, for tests that are not about the
+    /// password.
+    #[arg(long, requires = "dry_run", hide = true)]
+    pub skip_password_quality: bool,
 
     /// Verify that all hardcoded ISO-environment binary paths exist, then exit.
     /// Optionally takes a sysroot prefix (e.g. a mounted squashfs) to

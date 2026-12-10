@@ -75,6 +75,7 @@ pub struct ScriptedRun<'f> {
     timezones_path: Option<PathBuf>,
     start_screen: Option<&'static str>,
     fake_tpm: bool,
+    check_password_quality: bool,
 }
 
 impl<'f> ScriptedRun<'f> {
@@ -88,6 +89,7 @@ impl<'f> ScriptedRun<'f> {
             timezones_path: None,
             start_screen: None,
             fake_tpm: false,
+            check_password_quality: false,
         }
     }
 
@@ -113,6 +115,13 @@ impl<'f> ScriptedRun<'f> {
 
     pub fn fake_tpm(mut self) -> Self {
         self.fake_tpm = true;
+        self
+    }
+
+    /// Check login passwords against the password quality rules. Off by
+    /// default: most tests type a throwaway password and are not about it.
+    pub fn check_password_quality(mut self) -> Self {
+        self.check_password_quality = true;
         self
     }
 
@@ -142,6 +151,9 @@ impl<'f> ScriptedRun<'f> {
         }
         if self.fake_tpm {
             cmd.arg("--fake-tpm");
+        }
+        if !self.check_password_quality {
+            cmd.arg("--skip-password-quality");
         }
         cmd
     }

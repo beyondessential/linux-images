@@ -468,7 +468,7 @@ has at least 14 characters, is not based on a dictionary word, repeats no
 character more than 3 times in a row, and, when it replaces a password,
 differs from it in at least 2 characters and from each of the previous 24.
 The rules must not require particular classes of character. The rules must
-be in `/etc/security/pwquality.conf.d/50-bes.conf`, the file that the
+be in `/etc/security/pwquality.conf`, the file that the
 installer checks against and that the managed-server baseline writes.
 
 > Character class requirements are left out on NIST SP 800-63B's advice:

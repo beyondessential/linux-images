@@ -189,3 +189,32 @@ fn error_no_ssds_for_largest_ssd_strategy() {
     .failure()
     .stderr(predicates::str::contains("SSD"));
 }
+
+// The installer must refuse before anything is written. Without pwquality on
+// the test host the checker itself is unavailable, which must refuse too.
+// r[verify installer.password-quality]
+#[test]
+fn error_weak_config_password() {
+    let f = Fixture::new();
+
+    f.scripted_run(SINGLE_SSD_DEVICE)
+        .config("auto = true\npassword = \"pw\"\n")
+        .check_password_quality()
+        .build()
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("rejected by the password rules"));
+}
+
+// r[verify installer.password-quality]
+#[test]
+fn config_password_hash_is_not_checked() {
+    let f = Fixture::new();
+
+    f.scripted_run(SINGLE_SSD_DEVICE)
+        .config("auto = true\npassword-hash = \"$6$rounds=4096$salt$hash\"\n")
+        .check_password_quality()
+        .build()
+        .assert()
+        .success();
+}

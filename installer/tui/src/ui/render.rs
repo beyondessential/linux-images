@@ -1019,6 +1019,9 @@ fn render_login(frame: &mut Frame, area: Rect, state: &AppState) {
     let mut lines = vec![
         Line::from(""),
         Line::from("  Set a password for the 'ubuntu' user."),
+        // r[impl installer.password-quality]
+        Line::from("  At least 14 characters, not based on a dictionary word; a few"),
+        Line::from("  unrelated words joined together make a good one."),
         Line::from(""),
     ];
 
@@ -1108,7 +1111,13 @@ fn render_login(frame: &mut Frame, area: Rect, state: &AppState) {
         }
         lines.push(Line::from(confirm_line));
 
-        if state.password_mismatch {
+        if let Some(ref reason) = state.password_weak {
+            lines.push(Line::from(""));
+            lines.push(Line::from(Span::styled(
+                format!("  Password rejected: {reason}"),
+                Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+            )));
+        } else if state.password_mismatch {
             lines.push(Line::from(""));
             lines.push(Line::from(Span::styled(
                 "  Passwords do not match.",
@@ -1955,5 +1964,20 @@ mod tests {
         state.offline_target_warning = true;
         let terminal = render_screen(&state);
         assert_buffer_ascii(&terminal, "NetworkConfig(offline warning)");
+    }
+
+    // r[verify installer.password-quality]
+    // r[verify installer.tui.ascii-rendering]
+    #[test]
+    fn login_shows_why_a_password_was_rejected() {
+        let mut state = make_test_state();
+        state.screen = Screen::Login;
+        state.password_input = "pw".into();
+        state.password_weak = Some("The password is shorter than 14 characters".into());
+        let terminal = render_screen(&state);
+        assert_buffer_ascii(&terminal, "Login(password rejected)");
+        assert!(
+            buffer_text(&terminal).contains("Password rejected: The password is shorter than 14")
+        );
     }
 }

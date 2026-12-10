@@ -53,6 +53,12 @@ PACKAGES=(
     # APT key management
     gnupg
 
+    # r[impl image.hardening.password-quality]
+    # cracklib-runtime builds the dictionary that pwquality's dictionary check
+    # reads. It is only a Recommends, and without it every password fails.
+    libpam-pwquality
+    cracklib-runtime
+
     # r[impl image.hardening.apparmor]
     # minbase leaves AppArmor out; the server task would have pulled it in.
     apparmor

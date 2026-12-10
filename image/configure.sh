@@ -488,6 +488,24 @@ fi
 usermod -s /sbin/nologin root
 
 # ============================================================
+# Password quality and lockout
+# ============================================================
+# After the credentials above: the initial metal password is set through PAM,
+# and these rules (which also apply to root) would refuse it.
+# r[impl image.hardening.password-quality]
+# The main file rather than pwquality.conf.d: compliance scanners read only the
+# main file. Ubuntu ships it as comments only.
+install -m 644 /tmp/files/hardening/pwquality.conf /etc/security/pwquality.conf
+# r[impl image.hardening.lockout]
+# faillock.conf has no include directory, so the settings are appended.
+cat /tmp/files/hardening/50-bes-faillock.conf >> /etc/security/faillock.conf
+install -m 644 /tmp/files/hardening/pam-configs/bes-faillock \
+    /tmp/files/hardening/pam-configs/bes-faillock-notify \
+    /tmp/files/hardening/pam-configs/bes-pwhistory \
+    /usr/share/pam-configs/
+pam-auth-update --package --enable bes-faillock bes-faillock-notify bes-pwhistory
+
+# ============================================================
 # Cloud-init
 # ============================================================
 # r[image.cloud-init.enabled]

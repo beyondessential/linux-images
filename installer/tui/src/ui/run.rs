@@ -275,9 +275,17 @@ fn handle_key(key: KeyEvent, state: &mut AppState) -> KeyAction {
                 if state.config_has_password && state.use_config_password {
                     state.advance();
                 } else if !state.password_confirming {
-                    state.password_confirming = true;
+                    // r[impl installer.password-quality]
                     state.password_mismatch = false;
                     state.password_empty = false;
+                    state.password_weak = None;
+                    if state.password_input.is_empty() {
+                        state.password_confirming = true;
+                    } else if let Err(reason) = (state.password_policy)(&state.password_input) {
+                        state.password_weak = Some(reason);
+                    } else {
+                        state.password_confirming = true;
+                    }
                 } else if state.password_input.is_empty() && state.password_confirm_input.is_empty()
                 {
                     state.password_empty = true;
@@ -311,6 +319,7 @@ fn handle_key(key: KeyEvent, state: &mut AppState) -> KeyAction {
                     if state.password_confirming {
                         state.password_confirm_input.push(c);
                     } else {
+                        state.password_weak = None;
                         state.password_input.push(c);
                     }
                 }
@@ -2190,5 +2199,57 @@ mod tests {
                 action,
             );
         }
+    }
+
+    fn reject_short(password: &str) -> Result<(), String> {
+        if password.chars().count() < 14 {
+            Err("The password is shorter than 14 characters".into())
+        } else {
+            Ok(())
+        }
+    }
+
+    fn login_state() -> AppState {
+        let mut state = make_state();
+        state.screen = Screen::Login;
+        state.password_policy = reject_short;
+        state
+    }
+
+    // r[verify installer.password-quality]
+    #[test]
+    fn weak_password_is_refused_before_confirmation() {
+        let mut state = login_state();
+        type_text(&mut state, "pw");
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert_eq!(state.screen, Screen::Login);
+        assert!(!state.password_confirming);
+        assert_eq!(
+            state.password_weak.as_deref(),
+            Some("The password is shorter than 14 characters")
+        );
+    }
+
+    // r[verify installer.password-quality]
+    #[test]
+    fn typing_clears_the_rejection() {
+        let mut state = login_state();
+        type_text(&mut state, "pw");
+        handle_key(press(KeyCode::Enter), &mut state);
+        type_text(&mut state, "x");
+        assert!(state.password_weak.is_none());
+    }
+
+    // r[verify installer.password-quality]
+    #[test]
+    fn strong_password_goes_on_to_confirmation_and_advances() {
+        let mut state = login_state();
+        type_text(&mut state, "orca-passage-story-8199");
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert!(state.password_confirming);
+        assert!(state.password_weak.is_none());
+        type_text(&mut state, "orca-passage-story-8199");
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert_eq!(state.screen, Screen::Timezone);
     }
 }
