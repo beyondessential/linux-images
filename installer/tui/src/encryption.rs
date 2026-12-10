@@ -197,7 +197,7 @@ fn enroll_keyfile(root_part: &Path, mount_path: &Path, recovery_passphrase: &str
     Ok(())
 }
 
-// r[impl installer.encryption.recovery-passphrase+3]
+// r[impl installer.encryption.recovery-passphrase+4]
 pub fn generate_recovery_passphrase() -> String {
     let mut rng = rand::rng();
 
@@ -216,7 +216,7 @@ pub fn generate_recovery_passphrase() -> String {
 mod tests {
     use super::*;
 
-    // r[verify installer.encryption.recovery-passphrase+3]
+    // r[verify installer.encryption.recovery-passphrase+4]
     #[test]
     fn recovery_passphrase_has_correct_word_count() {
         let passphrase = generate_recovery_passphrase();
@@ -228,7 +228,7 @@ mod tests {
         );
     }
 
-    // r[verify installer.encryption.recovery-passphrase+3]
+    // r[verify installer.encryption.recovery-passphrase+4]
     #[test]
     fn recovery_passphrase_words_are_nonempty() {
         let passphrase = generate_recovery_passphrase();
@@ -237,7 +237,7 @@ mod tests {
         }
     }
 
-    // r[verify installer.encryption.recovery-passphrase+3]
+    // r[verify installer.encryption.recovery-passphrase+4]
     #[test]
     fn recovery_passphrases_are_unique() {
         let p1 = generate_recovery_passphrase();

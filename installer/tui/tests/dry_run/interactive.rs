@@ -272,7 +272,7 @@ fn interactive_empty_script_uses_initial_state() {
     assert_eq!(plan["disk_encryption"], "keyfile");
 }
 
-// r[verify installer.tui.confirmation+8]
+// r[verify installer.tui.confirmation+9]
 #[test]
 fn interactive_go_back_from_confirmation_and_change() {
     let f = Fixture::new();
