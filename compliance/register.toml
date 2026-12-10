@@ -68,7 +68,7 @@ compensating = """
 Password quality and lockout rules (planned below); remote access by SSH key or
 Tailscale SSH rather than password.
 """
-accepted_by = "BES infrastructure"
+accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 
 [[entry]]
@@ -80,7 +80,7 @@ A pre-login warning banner is a legal notice, not a technical control, and
 does not deter an attacker who can already reach the SSH port.
 """
 compensating = "None needed."
-accepted_by = "BES infrastructure"
+accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 
 [[entry]]
@@ -97,7 +97,7 @@ compensating = """
 Root login is disabled; access is by SSH key or Tailscale SSH with identity
 from the tailnet; sudo use is logged (planned below).
 """
-accepted_by = "BES infrastructure"
+accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 
 [[entry]]
@@ -110,7 +110,7 @@ secret. The ISO installer will set a random one per install, and the image
 guide will give a step for setting one on images written directly to disk.
 """
 compensating = "Full-disk encryption on metal and Pi images."
-accepted_by = "BES infrastructure"
+accepted_by = "Félix Saparelli"
 review_by = 2027-06-30
 
 [[entry]]
@@ -123,7 +123,7 @@ deployment runs (Microsoft Defender for Endpoint, or the partner's own), which
 watches file changes continuously rather than on a schedule.
 """
 compensating = "The deployment's endpoint security agent."
-accepted_by = "BES infrastructure"
+accepted_by = "Félix Saparelli"
 review_by = 2027-06-30
 
 [[entry]]
@@ -138,7 +138,7 @@ Reverse path filtering is loose (2) rather than strict (1): strict filtering
 drops the asymmetric traffic of Tailscale, the remote access path.
 """
 compensating = "The host firewall denies incoming traffic by default."
-accepted_by = "BES infrastructure"
+accepted_by = "Félix Saparelli"
 review_by = 2027-12-31
 
 # --------------------------------------------------------------------- planned

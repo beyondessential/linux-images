@@ -66,7 +66,7 @@ The images are public, so they cannot carry a boot loader password that is secre
 
 **Compensating control:** Full-disk encryption on metal and Pi images.
 
-**Accepted by:** BES infrastructure. **Review by:** 2027-06-30.
+**Accepted by:** Félix Saparelli. **Review by:** 2027-06-30.
 
 ### Reverse path filtering
 
@@ -77,7 +77,7 @@ Reverse path filtering is loose (2) rather than strict (1): strict filtering dro
 
 **Compensating control:** The host firewall denies incoming traffic by default.
 
-**Accepted by:** BES infrastructure. **Review by:** 2027-12-31.
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
 ### SSH warning banner
 
@@ -87,7 +87,7 @@ A pre-login warning banner is a legal notice, not a technical control, and does 
 
 **Compensating control:** None needed.
 
-**Accepted by:** BES infrastructure. **Review by:** 2027-12-31.
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
 ### Passwordless sudo
 
@@ -97,7 +97,7 @@ The login user has passwordless sudo. Asking for the login password again protec
 
 **Compensating control:** Root login is disabled; access is by SSH key or Tailscale SSH with identity from the tailnet; sudo use is logged (planned below).
 
-**Accepted by:** BES infrastructure. **Review by:** 2027-12-31.
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
 ### Password expiry
 
@@ -108,7 +108,7 @@ Passwords are not forced to expire. NIST SP 800-63B advises against periodic pas
 
 **Compensating control:** Password quality and lockout rules (planned below); remote access by SSH key or Tailscale SSH rather than password.
 
-**Accepted by:** BES infrastructure. **Review by:** 2027-12-31.
+**Accepted by:** Félix Saparelli. **Review by:** 2027-12-31.
 
 ### File integrity checking (AIDE)
 
@@ -119,7 +119,7 @@ AIDE file integrity checking is left to the endpoint security agent that each de
 
 **Compensating control:** The deployment's endpoint security agent.
 
-**Accepted by:** BES infrastructure. **Review by:** 2027-06-30.
+**Accepted by:** Félix Saparelli. **Review by:** 2027-06-30.
 
 ## Planned
 
