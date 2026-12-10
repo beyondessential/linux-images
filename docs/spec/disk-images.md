@@ -40,9 +40,10 @@ The root partition (or the LUKS volume on top of it, for the encrypted
 variant) must be formatted as BTRFS with the label `ROOT`, the xxhash
 checksum algorithm, and the `block-group-tree` and `squota` features enabled.
 
-r[image.btrfs.subvolumes]
-The BTRFS filesystem must contain two subvolumes: `@` mounted at `/`, and
-`@postgres` mounted at `/var/lib/postgresql`.
+r[image.btrfs.subvolumes+2]
+The BTRFS filesystem must contain three subvolumes: `@` mounted at `/`,
+`@postgres` mounted at `/var/lib/postgresql`, and `@var_tmp` mounted at
+`/var/tmp`.
 
 r[image.btrfs.compression]
 All BTRFS mounts must use transparent zstd compression at level 1 via the
@@ -454,6 +455,12 @@ sudo must run commands in a pseudo-terminal and must log every use to
 r[image.hardening.rsync-daemon]
 The rsync daemon must be masked, so that it cannot be started even if a
 configuration for it is added. The rsync client stays installed.
+
+r[image.hardening.temp-mounts]
+`/tmp`, `/var/tmp` and `/dev/shm` must each be a separate mount, mounted
+`nodev`, `nosuid` and `noexec`. `/tmp` and `/dev/shm` are memory-backed and
+emptied at boot; `/var/tmp` is on disk and keeps its contents across reboots.
+Each must be writable by every user, with the sticky bit set.
 
 ## Firewall
 

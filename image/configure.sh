@@ -206,6 +206,12 @@ visudo -c
 # r[impl image.hardening.rsync-daemon]
 systemctl mask rsync.service
 
+# r[impl image.hardening.temp-mounts]
+# /tmp is systemd's own tmpfs (tmp.mount); the drop-in restates its options
+# with noexec added. /var/tmp and /dev/shm are in /etc/fstab below.
+mkdir -p /etc/systemd/system/tmp.mount.d
+install -m 644 /tmp/files/hardening/tmp-mount-noexec.conf /etc/systemd/system/tmp.mount.d/50-bes-noexec.conf
+
 # ============================================================
 # Console font
 # ============================================================
@@ -366,6 +372,8 @@ case "$VARIANT" in
 # <device>                   <mountpoint>         <fs>  <options>                           <dump> <pass>
 /dev/mapper/root             /                    btrfs subvol=@,compress=zstd:1                 0 1
 /dev/mapper/root             /var/lib/postgresql   btrfs subvol=@postgres,compress=zstd:1         0 2
+/dev/mapper/root             /var/tmp             btrfs subvol=@var_tmp,compress=zstd:1,nodev,nosuid,noexec 0 2
+tmpfs                        /dev/shm             tmpfs defaults,nodev,nosuid,noexec          0 0
 /dev/disk/by-partlabel/xboot /boot                ext4  defaults                                 0 2
 $BOOT1_FSTAB_LINE
 EOF
@@ -375,6 +383,8 @@ EOF
 # <device>                   <mountpoint>         <fs>  <options>                           <dump> <pass>
 /dev/disk/by-partlabel/root  /                    btrfs subvol=@,compress=zstd:1                 0 1
 /dev/disk/by-partlabel/root  /var/lib/postgresql   btrfs subvol=@postgres,compress=zstd:1         0 2
+/dev/disk/by-partlabel/root  /var/tmp             btrfs subvol=@var_tmp,compress=zstd:1,nodev,nosuid,noexec 0 2
+tmpfs                        /dev/shm             tmpfs defaults,nodev,nosuid,noexec          0 0
 /dev/disk/by-partlabel/xboot /boot                ext4  defaults                                 0 2
 $BOOT1_FSTAB_LINE
 EOF

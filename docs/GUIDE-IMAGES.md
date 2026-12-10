@@ -218,7 +218,8 @@ The disk layout is as follows:
 - 1GB Extended Boot Partition, ext4, label `xboot`
 - 4+GB Linux system partition, BTRFS, label `root`
 
-The filesystem is BTRFS, and has a subvolume-based inner layout, with the `@` subvolume mounted as `/`, and the `@postgres` subvolume mounted as `/var/lib/postgresql`.
+The filesystem is BTRFS, and has a subvolume-based inner layout, with the `@` subvolume mounted as `/`, the `@postgres` subvolume mounted as `/var/lib/postgresql`, and the `@var_tmp` subvolume mounted as `/var/tmp`.
+`/tmp`, `/var/tmp` and `/dev/shm` are mounted `nodev,nosuid,noexec`: programs cannot be run from them.
 Simple quotas are enabled to track per-subvolume disk usage.
 
 Transparent filesystem compression is enabled system-wide.

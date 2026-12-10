@@ -155,19 +155,3 @@ rules = [
 status = "planned"
 reason = "Password quality checks and lockout after repeated failures."
 tracking = "Image and installer: password quality and lockout."
-
-[[entry]]
-title = "Temporary directory mounts"
-rules = [
-    "mount_option_tmp_noexec",
-    "mount_option_dev_shm_nodev",
-    "mount_option_dev_shm_noexec",
-    "mount_option_dev_shm_nosuid",
-]
-status = "planned"
-reason = """
-/tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they
-still need noexec, and /dev/shm needs nodev and nosuid in its configuration.
-/var/tmp is to become a separate mount too.
-"""
-tracking = "Image: temporary directory mounts."

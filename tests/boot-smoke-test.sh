@@ -95,6 +95,15 @@ check "login shell has umask 0027" test "$(su -l ubuntu -s /bin/bash -c umask)" 
 check "sudo works and logs" bash -c 'su ubuntu -s /bin/bash -c "sudo -n true" && test -s /var/log/sudo.log'
 # r[verify image.hardening.rsync-daemon]
 check "rsync daemon is masked" test "$(systemctl is-enabled rsync.service 2>/dev/null)" = masked
+# r[verify image.hardening.temp-mounts]
+for dir in /tmp /var/tmp /dev/shm; do
+  check "$dir is a separate mount" findmnt -n "$dir"
+  for opt in nodev nosuid noexec; do
+    check "$dir is mounted $opt" bash -c 'findmnt -n -o OPTIONS "$1" | tr , "\n" | grep -qx "$2"' _ "$dir" "$opt"
+  done
+  check "$dir is world-writable with the sticky bit" test "$(stat -c %a "$dir")" = 1777
+done
+check "/var/tmp is on disk" test "$(findmnt -n -o FSTYPE /var/tmp)" = btrfs
 # r[verify image.hardening.apparmor]
 check "AppArmor is enabled" aa-enabled --quiet
 check "AppArmor has profiles loaded" bash -c 'aa-status --profiled 2>/dev/null | grep -qv "^0$"'

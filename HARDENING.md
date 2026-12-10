@@ -17,7 +17,7 @@ and why. Every other rule of the profile is expected to pass.
 |---|---|---|
 | Alternative | 9 | CIS accepts another way, and the images meet the recommendation that way. |
 | Deviation | 10 | The images knowingly do not meet the rule, for the reason given. |
-| Planned | 9 | The images do not meet the rule yet, and are meant to. |
+| Planned | 5 | The images do not meet the rule yet, and are meant to. |
 
 Alternatives and deviations are left out of the scan by the tailoring file
 [`compliance/tailoring.xml`](compliance/tailoring.xml); planned rules stay in, and
@@ -122,17 +122,6 @@ AIDE file integrity checking is left to the endpoint security agent that each de
 **Accepted by:** Félix Saparelli. **Review by:** 2027-06-30.
 
 ## Planned
-
-### Temporary directory mounts
-
-- CIS 1.1.2.1.4: Add noexec Option to /tmp (`mount_option_tmp_noexec`)
-- CIS 1.1.2.2.2: Add nodev Option to /dev/shm (`mount_option_dev_shm_nodev`)
-- CIS 1.1.2.2.3: Add nosuid Option to /dev/shm (`mount_option_dev_shm_nosuid`)
-- CIS 1.1.2.2.4: Add noexec Option to /dev/shm (`mount_option_dev_shm_noexec`)
-
-/tmp (a tmpfs on Ubuntu 26.04) and /dev/shm are already separate mounts; they still need noexec, and /dev/shm needs nodev and nosuid in its configuration. /var/tmp is to become a separate mount too.
-
-**Tracking:** Image: temporary directory mounts.
 
 ### Password quality and lockout
 

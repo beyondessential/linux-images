@@ -278,10 +278,11 @@ mkdir -p "$MNT"
 mount "$BTRFS_DEV" "$MNT" -o compress=zstd:1
 ROOT_MOUNTED=1
 
-# r[verify image.btrfs.subvolumes]
+# r[verify image.btrfs.subvolumes+2]
 SUBVOLS="$(btrfs subvolume list "$MNT" 2>/dev/null | awk '{print $NF}')"
 if echo "$SUBVOLS" | grep -qx "@"; then pass "subvolume '@' exists"; else fail "subvolume '@' exists"; fi
 if echo "$SUBVOLS" | grep -qx "@postgres"; then pass "subvolume '@postgres' exists"; else fail "subvolume '@postgres' exists"; fi
+if echo "$SUBVOLS" | grep -qx "@var_tmp"; then pass "subvolume '@var_tmp' exists"; else fail "subvolume '@var_tmp' exists"; fi
 
 # r[verify image.btrfs.quotas]
 QUOTA_OUTPUT="$(btrfs qgroup show "$MNT" 2>/dev/null || true)"
@@ -781,6 +782,15 @@ check "sudo configuration is valid" chroot "$MNT" visudo -c -q
 # r[verify image.hardening.rsync-daemon]
 check "rsync daemon is masked" test "$(readlink "$MNT/etc/systemd/system/rsync.service")" = /dev/null
 check "rsync client is installed" test -x "$MNT/usr/bin/rsync"
+
+# r[verify image.hardening.temp-mounts]
+check "fstab mounts /var/tmp from @var_tmp, nodev,nosuid,noexec" \
+    grep -qE '^\S+\s+/var/tmp\s+btrfs\s+subvol=@var_tmp,compress=zstd:1,nodev,nosuid,noexec\s' "$MNT/etc/fstab"
+check "fstab mounts /dev/shm nodev,nosuid,noexec" \
+    grep -qE '^tmpfs\s+/dev/shm\s+tmpfs\s+\S*nodev,nosuid,noexec\s' "$MNT/etc/fstab"
+check "tmp.mount adds noexec" \
+    grep -qE '^Options=.*\bnosuid\b.*\bnodev\b.*\bnoexec\b' "$MNT/etc/systemd/system/tmp.mount.d/50-bes-noexec.conf"
+check "tmp.mount is not masked" test ! -L "$MNT/etc/systemd/system/tmp.mount"
 
 # r[verify image.credentials.no-root-ssh]
 check "SSH no-root config exists" test -f "$MNT/etc/ssh/sshd_config.d/50-bes-no-root.conf"
