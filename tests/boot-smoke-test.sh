@@ -121,6 +121,8 @@ check "ECDSA host key is P-384" bash -c 'ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_
 check "RSA host key is 3072 bits" bash -c 'ssh-keygen -lf /etc/ssh/ssh_host_rsa_key.pub | grep -q "^3072 "'
 # r[verify image.hardening.journal]
 check "journal is on disk" test -d /var/log/journal
+# r[verify image.journal-size]
+check "journal may use a tenth of its file system" bash -c 'want=$(( $(df -B1 --output=size /var/log/journal | tail -n1) / 10 / 1048576 )); grep -qx "SystemMaxUse=${want}M" /etc/systemd/journald.conf.d/60-bes-size.conf'
 # r[verify image.hardening.core-dumps]
 check "core dump limit is zero for users" bash -c '[ "$(runuser -l ubuntu -c "ulimit -Hc")" = 0 ]'
 # r[verify image.firewall.loopback]

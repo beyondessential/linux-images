@@ -484,6 +484,10 @@ rm -f /etc/cron.deny /etc/at.deny
 # r[impl image.hardening.journal]
 mkdir -p /etc/systemd/journald.conf.d
 install -m 644 /tmp/files/hardening/50-bes-journald.conf /etc/systemd/journald.conf.d/50-bes.conf
+# r[impl image.journal-size]
+install -m 755 /tmp/files/journal/bes-journal-size /usr/local/bin/bes-journal-size
+install -m 644 /tmp/files/journal/bes-journal-size.service /etc/systemd/system/bes-journal-size.service
+systemctl enable bes-journal-size.service
 
 # r[impl image.hardening.optical-drives]: cloud instances may receive their
 # cloud-init data on a virtual CD, so only metal and Pi images turn it off.

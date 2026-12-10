@@ -522,6 +522,13 @@ r[image.hardening.optical-drives]
 Metal and Pi images must not load drivers for optical drives. Cloud images
 keep them, since a platform may deliver instance data on a virtual CD.
 
+r[image.journal-size]
+The journal must be allowed to use up to a tenth of the file system that holds
+it, with no fixed upper limit. The limit must follow the file system's size:
+it is set once the disk has grown on first boot, and again at a later boot if
+the file system has grown since. journald's own free-space reserve stays in
+place.
+
 r[image.hardening.core-dumps]
 Processes must not write core dumps.
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=Size the journal to the disk
+After=grow-root-filesystem.service systemd-journald.service local-fs.target
+ConditionPathIsDirectory=/var/log/journal
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bes-journal-size
+
+[Install]
+WantedBy=multi-user.target
