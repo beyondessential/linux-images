@@ -109,8 +109,11 @@ a real auth key, and that the TUI is usable by a human.
      displayed. Type `yes` to confirm.
    - **Progress**: watch the progress bar advance through partition
      writes and post-write steps.
-   - **Completion**: verify the recovery passphrase is shown again. Press
-     `Enter`.
+   - **Recovery passphrase check**: press `Enter` without typing and
+     verify the passphrase is shown again. Press `Enter`, type a wrong
+     passphrase, and verify it is shown again. Press `Enter`, type the
+     correct passphrase, and press `Enter`.
+   - **Completion**: verify the passphrase is NOT shown. Press `Enter`.
 
 4. After the installer exits, check the installer log for Tailscale
    authentication results. It should show a successful `tailscale up`

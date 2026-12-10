@@ -436,7 +436,19 @@ fn handle_key(key: KeyEvent, state: &mut AppState) -> KeyAction {
 
         Screen::Installing => {}
 
-        // r[impl installer.tui.progress+4]
+        // r[impl installer.tui.recovery-check]
+        Screen::RecoveryCheck => match key.code {
+            KeyCode::Enter => state.submit_recovery_check(),
+            KeyCode::Backspace if !state.recovery_check_revealed => {
+                state.recovery_check_input.pop();
+            }
+            KeyCode::Char(c) if !state.recovery_check_revealed => {
+                state.recovery_check_input.push(c);
+            }
+            _ => {}
+        },
+
+        // r[impl installer.tui.progress+5]
         Screen::Done => {
             if key.code == KeyCode::Enter {
                 return KeyAction::Reboot;
@@ -533,10 +545,7 @@ fn event_loop(
                     state.write_progress = Some(snap);
                 }
                 WorkerMessage::InstallDone(passphrase) => {
-                    if let Some(p) = passphrase {
-                        state.recovery_passphrase = Some(p);
-                    }
-                    state.screen = Screen::Done;
+                    state.finish_install(passphrase);
                 }
                 WorkerMessage::InstallError(e) => {
                     state.screen = Screen::Error(e);
@@ -629,7 +638,7 @@ fn spawn_install_worker(
     };
     let disk_encryption = state.disk_encryption;
     let install_config = state.install_config_fields();
-    // r[impl installer.encryption.recovery-passphrase+3]
+    // r[impl installer.encryption.recovery-passphrase+4]
     let passphrase = state.recovery_passphrase.clone();
     let tailscale_netcheck_ok = state.netcheck_result.as_ref().is_some_and(|r| r.success);
     let tx = tx.clone();
@@ -679,7 +688,7 @@ fn run_full_install(
         .context("reading partition image sizes")?;
     writer::check_disk_size(total_image_size, disk_size).context("disk size check")?;
 
-    // r[impl installer.tui.progress+4]
+    // r[impl installer.tui.progress+5]
     let send_phase = |phase: InstallPhase| {
         let _ = tx.send(WorkerMessage::Progress(ProgressSnapshot {
             bytes_written: 0,
@@ -2189,6 +2198,108 @@ mod tests {
                 code,
                 action,
             );
+        }
+    }
+
+    fn type_text(state: &mut AppState, text: &str) {
+        for c in text.chars() {
+            handle_key(press(KeyCode::Char(c)), state);
+        }
+    }
+
+    // r[verify installer.tui.recovery-check]
+    #[test]
+    fn encrypted_install_goes_to_recovery_check() {
+        let mut state = make_state();
+        state.screen = Screen::Installing;
+        state.finish_install(Some("alpha-bravo".into()));
+        assert_eq!(state.screen, Screen::RecoveryCheck);
+    }
+
+    // r[verify installer.tui.recovery-check]
+    #[test]
+    fn plain_install_goes_straight_to_done() {
+        let mut state = make_state();
+        state.screen = Screen::Installing;
+        state.recovery_passphrase = Some("stale-passphrase".into());
+        state.finish_install(None);
+        assert_eq!(state.screen, Screen::Done);
+        assert!(state.recovery_passphrase.is_none());
+    }
+
+    // r[verify installer.tui.recovery-check]
+    #[test]
+    fn recovery_check_accepts_exact_passphrase() {
+        let mut state = make_state();
+        state.finish_install(Some("alpha-bravo".into()));
+        type_text(&mut state, "alpha-bravo");
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert_eq!(state.screen, Screen::Done);
+        assert!(!state.recovery_check_revealed);
+    }
+
+    // r[verify installer.tui.recovery-check]
+    #[test]
+    fn recovery_check_reveals_on_mismatch_and_asks_again() {
+        let mut state = make_state();
+        state.finish_install(Some("alpha-bravo".into()));
+
+        type_text(&mut state, "alpha-brav");
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert_eq!(state.screen, Screen::RecoveryCheck);
+        assert!(state.recovery_check_revealed);
+        assert!(state.recovery_check_input.is_empty());
+
+        // Typing while the passphrase is shown is ignored.
+        type_text(&mut state, "alpha-bravo");
+        assert!(state.recovery_check_input.is_empty());
+
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert_eq!(state.screen, Screen::RecoveryCheck);
+        assert!(!state.recovery_check_revealed);
+
+        type_text(&mut state, "alpha-bravo");
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert_eq!(state.screen, Screen::Done);
+    }
+
+    // r[verify installer.tui.recovery-check]
+    #[test]
+    fn recovery_check_empty_entry_reveals() {
+        let mut state = make_state();
+        state.finish_install(Some("alpha-bravo".into()));
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert!(state.recovery_check_revealed);
+        assert_eq!(state.screen, Screen::RecoveryCheck);
+    }
+
+    // r[verify installer.tui.recovery-check]
+    #[test]
+    fn recovery_check_is_case_and_whitespace_exact() {
+        let mut state = make_state();
+        state.finish_install(Some("alpha-bravo".into()));
+        type_text(&mut state, "Alpha-Bravo");
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert!(state.recovery_check_revealed);
+
+        handle_key(press(KeyCode::Enter), &mut state);
+        type_text(&mut state, "alpha-bravo ");
+        handle_key(press(KeyCode::Enter), &mut state);
+        assert!(state.recovery_check_revealed);
+    }
+
+    // r[verify installer.tui.recovery-check]
+    #[test]
+    fn recovery_check_cannot_be_skipped() {
+        let mut state = make_state();
+        state.finish_install(Some("alpha-bravo".into()));
+        for code in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Tab] {
+            let action = handle_key(press(code), &mut state);
+            assert!(
+                matches!(action, KeyAction::Continue),
+                "{code:?} must not leave the recovery check, got {action:?}",
+            );
+            assert_eq!(state.screen, Screen::RecoveryCheck);
         }
     }
 }
